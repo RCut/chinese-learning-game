@@ -132,9 +132,9 @@
     const last = r.step === r.steps.length - 1;
     const goalText = last && st.solved ? U.fill(QD.barista.roundDone, { totalNum: r.total }) : step.goal;
     const pills = r.steps.map((s, i) => `<button class="pillnum ${i === r.step ? 'on' : s.state.solved ? 'done' : ''}" data-click="step" data-arg="${i}">${s.state.solved ? '✓ ' : ''}${i + 1}</button>`).join('');
+    // once solved, the way on ("Next →") sits under your answer and the reaction, so the conversation reads top to bottom
     const nextBtn = st.solved
-      ? (last ? '<button class="btn btn-dark btn-sm" data-click="new-order">New order ↺</button>' : '<button class="btn btn-ok btn-sm" data-click="next">Next →</button>')
-      : '<button class="btn btn-sm invisible" tabindex="-1">Next →</button>';
+      ? `<div class="actions">${last ? '<button class="btn btn-dark grow" data-click="new-order">New order ↺</button>' : '<button class="btn btn-ok grow" data-click="next">Next →</button>'}</div>` : '';
     const modes = ['tiles', 'recall', 'speak'].map((m) =>
       `<button type="button" class="${S.inputMode === m ? 'on' : ''}" data-click="mode" data-arg="${m}">${{ tiles: '🧩 Tiles', recall: '✍️ Recall', speak: '🎙️ Speak' }[m]}</button>`).join('');
 
@@ -147,11 +147,11 @@
     return `<div class="stack">
       ${head('barista', 'Barista Lin', '林老板', `Wallet <b class="num" style="color:#047857">¥${S.money}</b>`, `<div class="row" style="gap:4px">${pills}</div>`)}
       <div class="box">${UI.sentence(step.npc, { size: 'lg' })}</div>
-      <div class="box amber row between" style="min-height:62px"><div><span class="kicker" style="color:#92400e">Your goal</span><div style="font-weight:700;font-size:13px">${U.esc(goalText)}</div></div>${nextBtn}</div>
+      <div class="box amber"><span class="kicker" style="color:#92400e">Your goal</span><div style="font-weight:700;font-size:13px">${U.esc(goalText)}</div></div>
       <div class="tabs3">${modes}</div>
       <div class="stack" style="gap:10px">${baristaInput(step)}</div>
       <div class="actions">${hintBtn(st.hint, st.solved, 'barista')}${primary}</div>
-      <div id="feedback" class="stack" style="gap:8px">${reactionBox(st.reaction)}${evalHtml}${hintBoxes(st.hint, { grammar: step.grammarHint, clue: B.clue(step), answer: { hanzi: step.targetHanzi, english: step.goal } })}</div>
+      <div id="feedback" class="stack" style="gap:8px">${reactionBox(st.reaction)}${nextBtn}${evalHtml}${hintBoxes(st.hint, { grammar: step.grammarHint, clue: B.clue(step), answer: { hanzi: step.targetHanzi, english: step.goal } })}</div>
     </div>`;
   }
 

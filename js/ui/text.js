@@ -54,12 +54,17 @@
     return `<div class="sentence ${size}"><div class="sentence-body"><div class="sentence-main hz">${main}</div>${pyLine}${en}${newPh}</div>${spk}</div>`;
   };
 
-  // once a phrase is learned its "✨ New phrase — learn it" buttons go away (no need to redraw the dialogue)
+  // once a phrase is learned its "✨ New phrase — learn it" button turns into a note that it is in the phrase book (no redraw needed)
   MSC.on('phrase', (id) => {
+    if (!MSC.phrases || !MSC.phrases.has(id)) return;                 // (also fired when a phrase is only queued)
+    const p = MSC.phrases.get(id);
     document.querySelectorAll('.new-phrase').forEach((b) => {
       if (b.dataset.arg !== id) return;
-      const box = b.parentElement; b.remove();
-      if (box && box.classList.contains('new-phrases') && !box.children.length) box.remove();
+      const note = document.createElement('button');
+      note.type = 'button'; note.className = 'new-phrase learned';
+      note.setAttribute('data-click', 'open-phrase'); note.setAttribute('data-arg', id);
+      note.innerHTML = `✅ Learned · <span class="hz">${U.esc(p.hanzi)}</span> — added to your phrase book`;
+      b.replaceWith(note);
     });
   });
 

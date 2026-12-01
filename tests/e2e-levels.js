@@ -46,7 +46,7 @@ async function run(p, label) {
   await p.click('#teach [data-click="tc-check"]');
   const after = await p.evaluate((i) => ({ has: MSC.phrases.has(i), queued: MSC.phrases.queued(i), score: MSC.mastery.score(`p:${i}`) }), id);
   ok('typing it from memory adds it to the phrase book with a first score', after.has && !after.queued && after.score > 10 && after.score < 85, JSON.stringify(after));
-  ok('…and its "New phrase — learn it" button disappears from the dialogue', (await p.$$(`.new-phrase[data-arg="${id}"]`)).length === 0);
+  ok('…and its "New phrase — learn it" button turns into a "Learned" note', await p.evaluate((i) => { const b = document.querySelector(`.new-phrase[data-arg="${i}"]`); return !!b && b.classList.contains('learned') && /Learned/.test(b.textContent) && !/learn it/.test(b.textContent); }, id));
   await p.click('#teach [data-click="tc-close"]');
 
   console.log(`— ${label}: levelling up`);

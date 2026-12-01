@@ -479,6 +479,7 @@ body.practice-open { overflow: hidden; }
 .new-phrases { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .new-phrase { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: linear-gradient(90deg, #fef3c7, #fde68a); color: #78350f; border: 1px solid #fbbf24; box-shadow: 0 0 0 3px rgba(251,191,36,.18); animation: glow 1.8s ease-in-out infinite; }
 .new-phrase .hz { font-size: 13px; }
+.new-phrase.learned { background: #dcfce7; color: #166534; border-color: #86efac; box-shadow: none; animation: none; }
 @keyframes glow { 50% { box-shadow: 0 0 0 5px rgba(251,191,36,.28); } }
 .log-learn { margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #10b981; color: #fff; font-size: 11px; font-weight: 800; }
 .to-learn { padding: 10px; border-radius: 14px; background: #fffbeb; border: 1px solid #fde68a; }

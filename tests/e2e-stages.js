@@ -109,6 +109,9 @@ const labelCheck = (p) => p.evaluate(() => {
   await p.evaluate(() => MSC.stage.go('barista'));
   await p.waitForFunction(() => MSC.state.stage === 'cafe' && MSC.state.active === 'barista', null, { timeout: 15000 });
   ok('“go” to Barista Lin from the street leaves through the café door and walks to her', true);
+  await p.evaluate(() => { MSC.state.story.menuChecked = true; MSC.panel.render(true); MSC.actions.shadow(); });
+  const nx = await p.evaluate(() => { const b = document.querySelector('#panel [data-click="next"]'); const goal = document.querySelector('#panel .box.amber'); const reaction = document.querySelector('#feedback .box'); return b && { inFeedback: !!b.closest('#feedback'), notInGoal: !goal.contains(b), afterReaction: !!(reaction && (reaction.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)) }; });
+  ok('solving a café step puts "Next →" under the reaction, not up by the goal', !!nx && nx.inFeedback && nx.notInGoal && nx.afterReaction, JSON.stringify(nx));
   await p.evaluate(() => MSC.stage.go('wang'));
   await p.waitForFunction(() => MSC.state.stage === 'shop' && MSC.state.active === 'wang', null, { timeout: 20000 });
   ok('…then to Master Wang via the street', true);

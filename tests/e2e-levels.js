@@ -46,6 +46,7 @@ async function run(p, label) {
   await p.click('#teach [data-click="tc-check"]');
   const after = await p.evaluate((i) => ({ has: MSC.phrases.has(i), queued: MSC.phrases.queued(i), score: MSC.mastery.score(`p:${i}`) }), id);
   ok('typing it from memory adds it to the phrase book with a first score', after.has && !after.queued && after.score > 10 && after.score < 85, JSON.stringify(after));
+  ok('…and its "New phrase — learn it" button disappears from the dialogue', (await p.$$(`.new-phrase[data-arg="${id}"]`)).length === 0);
   await p.click('#teach [data-click="tc-close"]');
 
   console.log(`— ${label}: levelling up`);

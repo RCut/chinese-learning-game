@@ -54,6 +54,15 @@
     return `<div class="sentence ${size}"><div class="sentence-body"><div class="sentence-main hz">${main}</div>${pyLine}${en}${newPh}</div>${spk}</div>`;
   };
 
+  // once a phrase is learned its "✨ New phrase — learn it" buttons go away (no need to redraw the dialogue)
+  MSC.on('phrase', (id) => {
+    document.querySelectorAll('.new-phrase').forEach((b) => {
+      if (b.dataset.arg !== id) return;
+      const box = b.parentElement; b.remove();
+      if (box && box.classList.contains('new-phrases') && !box.children.length) box.remove();
+    });
+  });
+
   /** What the speech recogniser heard, shown like an NPC line: tappable words, pinyin under it (per the display mode), plain English. */
   UI.heardBox = (heard) => !heard
     ? '<div id="live" class="mic-box">Say your answer in Mandarin.</div>'

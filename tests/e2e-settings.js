@@ -81,7 +81,7 @@ async function installFlow(p, label) {
   await p.evaluate(() => MSC.actions.tab('settings'));
   ok('Settings has an "Install the app" section with a button', await p.evaluate(() => { const s = document.getElementById('install-sec'); return !!s && !s.classList.contains('hidden') && !!s.querySelector('#install-btn'); }));
   await p.click('#install-btn');
-  ok('without a browser prompt it explains how to add it (menu → Add to Home screen)', /Add to Home screen/i.test(await p.$eval('#install-note', (e) => e.textContent)));
+  ok('without a browser prompt it shows, in a visible box, what to do (menu → Add to Home screen)', await p.$eval('#install-help', (e) => !e.classList.contains('hidden') && /Add to Home screen/i.test(e.textContent) && e.getBoundingClientRect().height > 20));
   const used = await p.evaluate(async () => {
     let prompted = false; const e = new Event('beforeinstallprompt'); e.prompt = () => { prompted = true; }; e.userChoice = Promise.resolve({ outcome: 'accepted' });
     window.dispatchEvent(e);

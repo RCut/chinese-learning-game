@@ -52,16 +52,31 @@
     if (!sec) return;
     sec.classList.toggle('hidden', standalone());
     btn.textContent = installEvt ? '📲 Add to home screen' : '📲 How to add it';
-    note.textContent = 'Add the game to your home screen so it opens like a normal app, full screen and offline.';
   };
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; installUI(); });
   window.addEventListener('appinstalled', () => { installEvt = null; MSC.log.say('Installed! Look for 街角 on your home screen.'); installUI(); });
-  MSC.actions.install = async () => {
-    if (installEvt) { const e = installEvt; installEvt = null; e.prompt(); try { await e.userChoice; } catch (x) {} installUI(); return; }
+  /** the steps (or the reason it can't install here) in a box under the button, so it is always visible */
+  const installHelp = (html) => {
+    const box = document.getElementById('install-help');
+    box.innerHTML = html; box.classList.remove('hidden');
+    MSC.log.say(box.textContent.slice(0, 120));
+    box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
+  MSC.actions.install = (arg, btn) => {
+    if (btn) btn.blur();
+    if (installEvt) {                                              // Chrome / Edge / Samsung Internet: the real prompt (must be called from the tap itself)
+      const e = installEvt; installEvt = null;
+      try {
+        e.prompt();
+        Promise.resolve(e.userChoice).then((c) => { if (c && c.outcome === 'dismissed') installHelp('You closed the install prompt. You can still add it from the browser menu (⋮) → “Install app” / “Add to Home screen”.'); }).catch(() => {}).then(installUI);
+      } catch (x) { installHelp('The browser would not open its install prompt. Use its menu (⋮) → “Install app” / “Add to Home screen”.'); installUI(); }
+      return;
+    }
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    document.getElementById('install-note').textContent = ios
-      ? 'On iPhone/iPad: tap the Share button in Safari, then “Add to Home Screen”.'
-      : 'Open your browser’s menu (⋮ or ⋯) and choose “Install app” or “Add to Home screen”. On a computer, look for the install icon in the address bar.';
+    if (location.protocol === 'file:' || !window.isSecureContext) {
+      installHelp('Installing needs the game to be opened from a secure web address (https://…). From a plain http:// address or a file the browser can’t make a real app — you can still add a shortcut with the browser menu (⋮) → “Add to Home screen”.');
+    } else if (ios) installHelp('On iPhone / iPad: tap the Share button in Safari, then “Add to Home Screen”.');
+    else installHelp('Open your browser’s menu (⋮ or ⋯) and choose “Install app” or “Add to Home screen”. If you don’t see it, the game may already be installed, or the browser needs a moment — try again after using the game for a few seconds.');
   };
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   MSC.actions.rate = (v) => MSC.speech.setRate(Number(v));

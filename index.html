@@ -8,6 +8,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#b91c1c" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="街角" />
 </head>
 <body>
   <header class="app-header">
@@ -106,6 +113,12 @@
         <div class="set-sec">
           <h3>Sound</h3>
           <label class="toggle set-toggle"><input type="checkbox" id="sfx-on" checked> Sounds when you go through a door</label>
+        </div>
+
+        <div class="set-sec" id="install-sec">
+          <h3>Install the app</h3>
+          <div class="set-row"><span class="sub" id="install-note">Add the game to your home screen so it opens like a normal app, full screen and offline.</span></div>
+          <div class="set-row"><span></span><button type="button" class="btn btn-ghost btn-sm" id="install-btn" data-click="install">📲 Add to home screen</button></div>
         </div>
 
         <div class="set-sec danger-zone">

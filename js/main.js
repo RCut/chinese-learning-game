@@ -44,6 +44,26 @@
   MSC.actions['reset-cancel'] = () => document.getElementById('reset-dialog').classList.remove('show');
   MSC.actions['reset-go'] = () => { document.getElementById('reset-dialog').classList.remove('show'); MSC.progress.reset(); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('reset-dialog').classList.remove('show'); });
+  // Install as an app (home-screen shortcut): Chrome/Android offers a real prompt; elsewhere we explain the browser's own way
+  let installEvt = null;
+  const standalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const installUI = () => {
+    const sec = document.getElementById('install-sec'), note = document.getElementById('install-note'), btn = document.getElementById('install-btn');
+    if (!sec) return;
+    sec.classList.toggle('hidden', standalone());
+    btn.textContent = installEvt ? '📲 Add to home screen' : '📲 How to add it';
+    note.textContent = 'Add the game to your home screen so it opens like a normal app, full screen and offline.';
+  };
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; installUI(); });
+  window.addEventListener('appinstalled', () => { installEvt = null; MSC.log.say('Installed! Look for 街角 on your home screen.'); installUI(); });
+  MSC.actions.install = async () => {
+    if (installEvt) { const e = installEvt; installEvt = null; e.prompt(); try { await e.userChoice; } catch (x) {} installUI(); return; }
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    document.getElementById('install-note').textContent = ios
+      ? 'On iPhone/iPad: tap the Share button in Safari, then “Add to Home Screen”.'
+      : 'Open your browser’s menu (⋮ or ⋯) and choose “Install app” or “Add to Home screen”. On a computer, look for the install icon in the address bar.';
+  };
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   MSC.actions.rate = (v) => MSC.speech.setRate(Number(v));
   MSC.actions['test-voice'] = (a, el) => MSC.speech.say('你好，欢迎来到中文街角！', el);
 
@@ -69,6 +89,7 @@
     MSC.speech.syncRate();
     const sfx = document.getElementById('sfx-on');
     if (sfx) { sfx.checked = !MSC.sfx.muted; sfx.addEventListener('change', () => { MSC.sfx.muted = !sfx.checked; MSC.progress.save(); if (sfx.checked) MSC.sfx.enter('home'); }); }
+    installUI();
     showTab('stage');
   });
 })(window.MSC = window.MSC || {});

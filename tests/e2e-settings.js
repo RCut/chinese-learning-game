@@ -76,6 +76,25 @@ async function resetFlow(p, label) {
   ok('…but the settings are kept (Hanzi mode)', st.display === 3, JSON.stringify(st));
 }
 
+async function installFlow(p, label) {
+  console.log(`— ${label}: install as an app`);
+  await p.evaluate(() => MSC.actions.tab('settings'));
+  ok('Settings has an "Install the app" section with a button', await p.evaluate(() => { const s = document.getElementById('install-sec'); return !!s && !s.classList.contains('hidden') && !!s.querySelector('#install-btn'); }));
+  await p.click('#install-btn');
+  ok('without a browser prompt it explains how to add it (menu → Add to Home screen)', /Add to Home screen/i.test(await p.$eval('#install-note', (e) => e.textContent)));
+  const used = await p.evaluate(async () => {
+    let prompted = false; const e = new Event('beforeinstallprompt'); e.prompt = () => { prompted = true; }; e.userChoice = Promise.resolve({ outcome: 'accepted' });
+    window.dispatchEvent(e);
+    const label = document.getElementById('install-btn').textContent;
+    document.getElementById('install-btn').click(); await new Promise((r) => setTimeout(r, 50));
+    return { prompted, label };
+  });
+  ok('when the browser offers installing, the button opens its install prompt', used.prompted && /Add to home screen/.test(used.label), JSON.stringify(used));
+  const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+  const man = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+  ok('manifest: name, standalone display, start page, icons that exist (192, 512, maskable)', !!man.name && man.display === 'standalone' && fs.existsSync(path.join(root, man.start_url)) && man.icons.every((i) => fs.existsSync(path.join(root, i.src))) && [192, 512].every((n) => man.icons.some((i) => i.sizes === `${n}x${n}`)) && man.icons.some((i) => i.purpose === 'maskable') && fs.existsSync(path.join(root, 'sw.js')));
+}
+
 (async () => {
   const b = await chromium.launch();
   const p = await H.open(b);
@@ -86,6 +105,8 @@ async function resetFlow(p, label) {
   await resetFlow(r, 'desktop');
   const rm = await H.open(b, { context: { ...devices['iPhone 13'] } });
   await resetFlow(rm, 'phone');
+  await installFlow(r, 'desktop');
+  await installFlow(rm, 'phone');
   const geo = await m.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
   ok('phone: no horizontal overflow in settings', geo.sw <= geo.cw, JSON.stringify(geo));
   for (const pg of [p, m, r, rm]) ok('no page errors', pg.errors.length === 0, pg.errors.join('; '));

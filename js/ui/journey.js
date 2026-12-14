@@ -108,6 +108,8 @@
   // ───────────── running exercises ─────────────
   const cur = () => run && run.qs[run.i];
   const label = (h) => UI.wordLabel(h, true);
+  /** a word with its meaning underneath: in the journey you must always be able to connect a Chinese word to its translation */
+  const glossed = (h) => `${UI.wordLabel(h, true)}<small class="jy-gloss">${U.esc(J.short(h))}</small>`;
   function qBody(q, st) {
     const fb = st.done ? `<div class="box ${st.ok ? 'green' : 'amber'} jy-fb"><b>${st.ok ? '✓ Right!' : (run.exam ? 'Not this time' : '✓ Got it')}</b><div style="margin-top:4px">${UI.sentence({ hanzi: q.reveal.hanzi, english: q.reveal.english }, { size: 'md', plain: true, discover: false })}</div></div>` : (st.msg ? `<div class="pr-msg">${U.esc(st.msg)}</div>` : '');
     let prompt = '', area = '';
@@ -119,16 +121,17 @@
       prompt = `<div class="pq">${U.esc(q.prompt)}</div><div style="text-align:center">${UI.sentence({ hanzi: q.hanzi, english: '' }, { size: 'lg', translation: false, discover: false })}</div>`;
       area = `<div class="popts">${q.options.map((o, i) => opt(U.esc(o), i)).join('')}</div>`;
     } else if (q.type === 'gap') {
-      const gap = q.tokens.map((t) => (t === null ? '<span class="jy-blank">＿＿</span>' : /[㐀-鿿]/.test(t) ? U.esc(t) : U.esc(t))).join('');
-      prompt = `<div class="pq">${U.esc(q.prompt)}</div><div class="pgap hz">${gap}</div><div class="sub" style="text-align:center">${U.esc(q.phrase.english)}</div>`;
-      area = `<div class="popts">${q.options.map((o, i) => opt(label(o), i)).join('')}</div>`;
+      const gap = q.tokens.map((t) => (t === null ? '<span class="jy-blank">＿＿</span>' : U.esc(t))).join('');
+      const py = D.segment(q.phrase.hanzi).map((t) => (t.kind === 'text' ? t.text.trim() : t.hanzi === q.blank ? '＿＿' : D.tokenPinyin(t))).filter(Boolean).join(' ');
+      prompt = `<div class="pq">${U.esc(q.prompt)}</div><div class="pgap hz">${gap}</div><div class="sub" style="text-align:center">${U.esc(py)}</div><div class="sub" style="text-align:center"><b>${U.esc(q.phrase.english)}</b></div>`;
+      area = `<div class="popts">${q.options.map((o, i) => opt(glossed(o), i)).join('')}</div>`;
     } else if (q.type === 'char') {
       prompt = `<div class="pq">${U.esc(q.prompt)}</div>`;
       area = `<div class="popts jy-charopts">${q.options.map((o, i) => opt(`<span class="hz jy-bigchar">${U.esc(o)}</span>`, i)).join('')}</div>`;
     } else if (q.type === 'build') {
       const used = new Set(st.tray);
       const tray = st.tray.length ? st.tray.map((ti, k) => `<button type="button" class="tile-btn picked" data-click="jy-untile" data-arg="${k}">${label(q.tiles[ti])}</button>`).join('') : '<span class="tray-empty">Tap the tiles in order…</span>';
-      const bank = q.tiles.map((t, i) => `<button type="button" class="tile-btn ${used.has(i) ? 'used' : ''}" data-click="jy-tile" data-arg="${i}" ${st.done ? 'disabled' : ''}>${label(t)}</button>`).join('');
+      const bank = q.tiles.map((t, i) => `<button type="button" class="tile-btn jy-tile ${used.has(i) ? 'used' : ''}" data-click="jy-tile" data-arg="${i}" ${st.done ? 'disabled' : ''}>${glossed(t)}</button>`).join('');
       const hint = st.hint ? `<div class="box sky box-sm">💡 ${st.hint >= 2 ? `Pinyin: <b>${U.esc(D.sentencePinyin(q.phrase.hanzi))}</b>` : `It starts with <b class="hz">${U.esc(q.target[0])}</b>`}</div>` : '';
       prompt = `<div class="pq">Say it in Chinese: <b>“${U.esc(q.phrase.english)}”</b></div><div style="text-align:center"><button type="button" class="btn btn-ghost btn-sm" data-click="jy-play">🔊 Hear it</button></div>`;
       area = `<div class="tray">${tray}</div><div class="bank">${bank}</div>${hint}`;
@@ -205,6 +208,8 @@
   JU.render = render;
   JU.show = () => { render(); window.scrollTo({ top: 0 }); };
   JU.current = () => cur();
+  /** show one question on its own (used by the tests) */
+  JU.preview = (id, q) => { uid = id; run = { step: 'use', qs: [q], i: 0, st: newState(), exam: false, skipped: false, correct: 0, missed: [] }; view = 'run'; render(); };
   JU.state = () => ({ view, uid, step, running: !!run });
 
   const A = MSC.actions;

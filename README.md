@@ -74,6 +74,7 @@ Six places. Walk with the arrow keys / WASD / on-screen pad, or tap the map or a
 ## Master Wang — learning to write (王师傅)
 
 - **Tutorial** (一, 十), then lessons: Wang offers 8 random unlearned characters (lowest tier first, unlimited reshuffle); pick 4.
+- **Building blocks** — the basic shapes and components (木 山 目 田 心 刀 力 金 言 竹 羊 马 … many of them radicals with a meaning of their own) are in the same pool, offered from level 1 (`level: 1` on a pool entry makes it available from that level; others follow their HSK word). Their words live in `data/vocab/blocks.js`.
   Each goes Watch → Trace → Guided, then all 4 are written from memory in random order. You can leave an unfinished lesson to pick other characters.
 - **Mastered** = at most 2 mistakes and no full-character hint. A failed character goes back through Guided once and is checked again.
   When all 4 are mastered they hang on Wang's wall in your own handwriting and their words gain *How to write* in the notebook.

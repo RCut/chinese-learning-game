@@ -34,6 +34,7 @@
       return dlgCache.get(t);
     }
     if (kind === 'char') {
+      if (t.level) return t.level;                                   // building-block characters (shapes, radicals) are offered from the start
       const lv = [1, 2].find((l) => D.hskWords(l).some((w) => w.includes(t.char || t)));
       return lv || 2;
     }

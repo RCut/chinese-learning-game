@@ -22,6 +22,7 @@ async function run(p, label) {
   });
   ok('places show only level-1 things (HSK 1 words)', lv.hiddenAbove && lv.objs > 0, JSON.stringify(lv));
   ok('Master Wang offers only HSK 1 characters', lv.wang);
+  ok('…and the building blocks (shapes and radicals like 木 山 目 田 心 刀 力 金 言 竹) are in his pool from level 1', await p.evaluate(() => { MSC.levels.set(1); const vis = new Set(MSC.data.writing.pool.filter((x) => MSC.levels.visible(x, 'char')).map((x) => x.char)); return [...'木山目入田心刀力金言竹石羊马贝'].every((c) => vis.has(c)); }));
   ok('the café sells only level-1 items', lv.menu);
   ok('Xiao Li only starts level-1 conversations', lv.chats);
   ok('the quest screen shows the journey: words learned and tasks', await p.evaluate(() => { MSC.state.active = null; MSC.panel.render(true); return /Level 1 · HSK 1[\s\S]*words learned[\s\S]*Order lunch/.test(document.getElementById('panel').innerText); }));

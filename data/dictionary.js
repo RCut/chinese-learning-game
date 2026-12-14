@@ -172,7 +172,7 @@
     { hanzi: '教', pinyin: 'jiāo', pinyinNum: 'jiao1', english: 'to teach', pos: 'verb', category: 'Verbs', related: ['写', '师傅'] },
     { hanzi: '选', pinyin: 'xuǎn', pinyinNum: 'xuan3', english: 'to choose', pos: 'verb', category: 'Verbs' },
     { hanzi: '会', pinyin: 'huì', pinyinNum: 'hui4', english: 'can / to know how to', pos: 'verb', category: 'Verbs', related: ['可以', '写'], note: '会 is about a learned skill: 我会写字 = "I can write (I know how)". 可以 is about permission.' },
-    { hanzi: '王', pinyin: 'Wáng', pinyinNum: 'wang2', english: 'Wang (a surname)', pos: 'name', category: 'Pronouns & People', related: ['师傅'] },
+    { hanzi: '王', pinyin: 'Wáng', pinyinNum: 'wang2', english: 'Wang (a surname); king', pos: 'name', category: 'Pronouns & People', related: ['师傅'] },
     { hanzi: '师傅', pinyin: 'shīfu', pinyinNum: 'shi1 fu5', english: 'master / skilled worker (polite address)', pos: 'noun', category: 'Pronouns & People', related: ['王', '老板'], note: 'A respectful way to address a craftsman, driver or chef: 王师傅 = "Master Wang".' },
     { hanzi: '横', pinyin: 'héng', pinyinNum: 'heng2', english: 'horizontal stroke', pos: 'noun', category: 'Language & Learning', related: ['竖', '先横后竖'] },
     { hanzi: '竖', pinyin: 'shù', pinyinNum: 'shu4', english: 'vertical stroke', pos: 'noun', category: 'Language & Learning', related: ['横', '先横后竖'] },

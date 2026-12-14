@@ -35,6 +35,8 @@
     flags: {},             // level tasks done: ordered, chatted, wrote
     levelDoneShown: 0,
     phraseQueue: [],       // phrases met but not yet learned on the phrase screen (js/ui/teach.js)
+    mode: 'world',         // 'world' (open world) | 'journey' (the learning journey, js/game/journey.js)
+    journey: { units: {} },
     nbTab: 'words',        // notebook: 'words' | 'phrases'
     selectedWord: null,    // notebook detail pane
     category: 'All',
@@ -58,6 +60,8 @@
           if (typeof saved.settings.voiceURI === 'string') S.voiceURI = saved.settings.voiceURI;
           if (MSC.sfx && typeof saved.settings.sfxMuted === 'boolean') MSC.sfx.muted = saved.settings.sfxMuted;
         }
+        if (saved.journey && saved.journey.units) S.journey = { units: saved.journey.units };
+        if (['world', 'journey'].includes(saved.settings && saved.settings.mode)) S.mode = saved.settings.mode;
         if (saved.level) S.level = saved.level;
         if (saved.flags) S.flags = saved.flags;
         if (saved.levelDoneShown) S.levelDoneShown = saved.levelDoneShown;
@@ -70,14 +74,14 @@
     /** Start again: erase everything saved except the settings (display mode, voice, speed, sound), then reload so every part of the game starts clean. */
     reset() {
       try {
-        localStorage.setItem(KEY, JSON.stringify({ settings: { displayMode: S.displayMode, rate: S.rate, voiceURI: S.voiceURI, sfxMuted: !!(MSC.sfx && MSC.sfx.muted) } }));
+        localStorage.setItem(KEY, JSON.stringify({ settings: { displayMode: S.displayMode, rate: S.rate, voiceURI: S.voiceURI, sfxMuted: !!(MSC.sfx && MSC.sfx.muted), mode: S.mode } }));
       } catch (e) { /* nothing was saved anyway */ }
       window.location.reload();
     },
     save() {
       try {
         const starters = new Set(MSC.dict.all().filter((e) => e.starter).map((e) => e.hanzi));
-        localStorage.setItem(KEY, JSON.stringify({ xp: S.xp, tipSeen: S.tipSeen, writing: S.writing, words: S.vocab.filter((h) => !starters.has(h)), mastery: S.mastery, phrases: [...S.phraseSet], settings: { displayMode: S.displayMode, rate: S.rate, voiceURI: S.voiceURI, sfxMuted: !!(MSC.sfx && MSC.sfx.muted) }, level: S.level, flags: S.flags, levelDoneShown: S.levelDoneShown, phraseQueue: S.phraseQueue }));
+        localStorage.setItem(KEY, JSON.stringify({ xp: S.xp, tipSeen: S.tipSeen, writing: S.writing, words: S.vocab.filter((h) => !starters.has(h)), mastery: S.mastery, phrases: [...S.phraseSet], settings: { displayMode: S.displayMode, rate: S.rate, voiceURI: S.voiceURI, sfxMuted: !!(MSC.sfx && MSC.sfx.muted), mode: S.mode }, journey: S.journey, level: S.level, flags: S.flags, levelDoneShown: S.levelDoneShown, phraseQueue: S.phraseQueue }));
       } catch (e) { /* storage unavailable: progress simply isn't kept */ }
     },
   };

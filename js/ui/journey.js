@@ -1,0 +1,268 @@
+/*
+ * THE LEARNING JOURNEY (screens) — the path of units, and inside a unit: Meet · Listen · Say · Write · Use · Test.
+ * Shown instead of the stage when Settings → Game mode is "Learning journey". Logic and exercises: js/game/journey.js.
+ * Layout rule everywhere: what you do next sits UNDER what you just read or answered (top to bottom).
+ */
+(function (MSC) {
+  const U = MSC.util, D = MSC.dict, S = MSC.state, J = MSC.journey, UI = MSC.ui, WR = MSC.writing;
+  const JU = (MSC.journeyUI = {});
+  const STEP_LABEL = { meet: ['👋', 'Meet'], listen: ['🎧', 'Listen'], say: ['🗣️', 'Say'], write: ['✍️', 'Write'], use: ['🔁', 'Use'], test: ['📝', 'Test'] };
+  let view = 'path', uid = null, step = 'meet', meetI = 1, run = null, last = null;
+  const root = () => document.getElementById('journey-root');
+  const shown = () => { const v = document.getElementById('view-journey'); return v && !v.classList.contains('hidden'); };
+  const unit = () => J.unit(uid);
+  const avatar = (id) => (MSC.art.has(id) ? MSC.art.img(id, 3, true) : '🧭');
+  const say = (t, el) => MSC.speech.say(t, el);
+  const top = () => { const h = document.querySelector('.app-header'); window.scrollTo({ top: Math.max(0, root().getBoundingClientRect().top + window.scrollY - (h ? h.offsetHeight : 0) - 8) }); };
+
+  // ───────────── the path ─────────────
+  const dots = (u) => { const st = J.state(u.id); return ['meet', 'listen', 'say', 'write', 'use'].map((s) => `<i class="${st.passed || st.steps[s] ? 'on' : ''}"></i>`).join(''); };
+  function unitCard(u, i, nextId) {
+    const ready = J.ready(u), p = ready ? J.progress(u) : null;
+    const status = !ready ? '<span class="jy-tag">Coming soon</span>' : p.passed ? `<span class="jy-tag ok">✓ Passed${p.best ? ` · ${p.best}%` : ''}</span>` : p.done ? `<span class="jy-tag">In progress · ${p.done}/5</span>` : u.id === nextId ? '<span class="jy-tag next">Next up</span>' : '';
+    return `<div class="jy-unit ${ready ? '' : 'soon'} ${u.id === nextId ? 'next' : ''} ${p && p.passed ? 'passed' : ''}">
+      <div class="jy-num">${p && p.passed ? '✓' : i + 1}</div>
+      <div class="jy-unit-main"><div class="jy-unit-title">${U.esc(u.title)} ${status}</div><div class="sub">${U.esc(u.blurb)}</div>
+        ${ready ? `<div class="jy-dots">${dots(u)}</div>` : ''}</div>
+      ${ready ? `<div class="jy-unit-actions"><button type="button" class="btn ${u.id === nextId ? 'btn-primary' : 'btn-ghost'} btn-sm" data-click="jy-open" data-arg="${u.id}">${p.passed ? 'Review' : p.done ? 'Continue' : 'Start'}</button>${p.passed ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-click="jy-testout" data-arg="${u.id}" title="Take the test now. Pass it to skip the unit.">Test out</button>`}</div>` : ''}
+    </div>`;
+  }
+  function pathView() {
+    const next = J.next();
+    const levels = J.levels().map((L) => `<div class="jy-level"><h3>${U.esc(L.title)}</h3><div class="sub">${U.esc(L.blurb)}</div></div>
+      <div class="jy-units">${J.units(L.level).map((u, i) => unitCard(u, i, next && next.id)).join('')}</div>`).join('');
+    return `<div class="jy stack">
+      <div class="box"><h2 class="jy-h">🧭 Learning journey</h2>
+        <div class="sub">One small situation at a time: meet a few words, hear them, say them, write the simplest characters, use them — then a short test (pass at 70%). Each unit builds on the one before.</div>
+        ${next ? `<div class="actions" style="margin-top:10px"><button type="button" class="btn btn-primary grow" data-click="jy-open" data-arg="${next.id}">${J.progress(next).done ? 'Continue' : 'Start'}: ${U.esc(next.title)} →</button></div>` : '<div class="box green box-sm" style="margin-top:10px">You have finished every unit that is ready. More are coming!</div>'}</div>
+      ${levels}</div>`;
+  }
+
+  // ───────────── a unit ─────────────
+  const header = (u) => `<div class="pane-head jy-head"><div class="row"><div class="avatar">${avatar(u.npc.id)}</div>
+      <div><h3>${U.esc(u.title)} <span class="hz">(${U.esc(u.npc.hanzi)})</span></h3><div class="sub">${U.esc(u.goal)}</div></div></div>
+    <div class="row"><button type="button" class="btn btn-ghost btn-sm" data-click="jy-path">☰ <span class="lbl">Path</span></button></div></div>`;
+  const stepper = (u) => `<div class="jy-steps">${J.STEPS.map((s) => `<button type="button" class="jy-step ${s === step ? 'on' : ''} ${J.stepDone(u.id, s) ? 'done' : ''}" data-click="jy-step" data-arg="${s}"><span>${J.stepDone(u.id, s) ? '✓' : STEP_LABEL[s][0]}</span><b>${STEP_LABEL[s][1]}</b></button>`).join('')}</div>`;
+  const nextStepBtn = (u, from) => { const i = J.STEPS.indexOf(from); const nx = J.STEPS[i + 1]; return nx ? `<button type="button" class="btn btn-primary grow" data-click="jy-step" data-arg="${nx}">Continue to ${STEP_LABEL[nx][1]} →</button>` : ''; };
+
+  const wordCard = (w) => { const e = D.get(w); if (!e) return ''; return `<button type="button" class="jy-word" data-say="${U.esc(w)}" title="Tap to hear"><span class="hz">${U.esc(S.displayMode === 1 ? e.pinyin : w)}</span>${S.displayMode === 3 ? '' : S.displayMode === 1 ? '' : `<small>${U.esc(e.pinyin)}</small>`}<em>${U.esc(J.short(w))}</em></button>`; };
+
+  /** the unit's words that first appear in scene line i (the last line also introduces any word only the phrases use) */
+  const introduces = (u, i) => {
+    const text = (k) => u.scene[k].hanzi;
+    const before = u.scene.slice(0, i).map((l) => l.hanzi).join('|');
+    const all = u.scene.map((l) => l.hanzi).join('|');
+    const out = u.words.filter((w) => text(i).includes(w) && !before.includes(w));
+    if (i === u.scene.length - 1) out.push(...u.words.filter((w) => !all.includes(w)));
+    return out;
+  };
+
+  function meetView(u) {
+    const lines = u.scene.slice(0, meetI).map((l, i) => {
+      const nw = introduces(u, i);
+      const body = l.who === 'npc'
+        ? `<div class="box">${UI.sentence(l, { size: 'lg', discover: false })}</div>`
+        : `<div class="box sky"><span class="kicker">You say</span>${UI.sentence(l, { size: 'lg', discover: false })}</div>`;
+      return `<div class="jy-line ${l.who}">${body}${nw.length ? `<div class="jy-new"><span class="kicker">New</span><div class="jy-words">${nw.map(wordCard).join('')}</div></div>` : ''}</div>`;
+    }).join('');
+    const done = meetI >= u.scene.length;
+    const g = u.grammar;
+    const grammar = done ? `<div class="box amber jy-grammar"><div class="kicker" style="color:#92400e">Grammar</div><b>${U.esc(g.title)}</b><div class="box-sm">${U.esc(g.text)}</div>${(g.examples || []).map((x) => UI.sentence(x, { size: 'md', discover: false })).join('')}</div>` : '';
+    return `${lines}${grammar}<div class="actions">${done ? nextStepBtn(u, 'meet') : `<button type="button" class="btn btn-primary grow" data-click="jy-more">${meetI === 1 ? 'Next →' : 'Next →'}</button>`}</div>`;
+  }
+
+  const intro = (u, s) => {
+    const done = J.stepDone(u.id, s);
+    const texts = {
+      listen: ['🎧 Listen', `Hear ${Math.min(8, u.words.length)} words and a few phrases, and pick what they mean. Nothing here counts against you.`],
+      say: ['🗣️ Say it', `Build each of the ${u.phrases.length} phrases from word tiles. Use 💡 if you get stuck — you are practising, not being tested.`],
+      use: ['🔁 Use it', 'A short mix: read, fill the gap, build — with words from earlier units mixed in.'],
+      test: ['📝 Unit test', `${J.TEST_SIZE} questions: hearing, reading, building${u.core.length ? ' and your new characters' : ''}. Pass at ${Math.round(J.PASS * 100)}% to finish the unit. You can retry as often as you like.`],
+    }[s];
+    const st = J.state(u.id);
+    return `<div class="box"><div class="box-title">${texts[0]}</div><div class="box-sm">${U.esc(texts[1])}</div>${s === 'test' && st.best ? `<div class="sub" style="margin-top:6px">Your best so far: ${st.best}%</div>` : ''}</div>
+      <div class="actions"><button type="button" class="btn btn-primary grow" data-click="jy-start" data-arg="${s}">${done && s !== 'test' ? 'Do it again ↺' : s === 'test' ? (st.tries ? 'Take the test again' : 'Start the test') : 'Start →'}</button></div>
+      ${done && s !== 'test' ? `<div class="actions">${nextStepBtn(u, s)}</div>` : ''}`;
+  }
+
+  function writeView(u) {
+    const cs = J.charStatus(u), info = (c) => WR.info(c) || {};
+    if (!u.core.length && !u.extra.length) return `<div class="box"><div class="box-sm">No new characters in this unit — time to use what you have written.</div></div><div class="actions">${nextStepBtn(u, 'write')}</div>`;
+    const card = (x) => `<div class="jy-char ${x.done ? 'done' : ''}"><div class="jy-char-hz hz">${U.esc(x.c)}</div><div class="jy-char-meta"><b>${U.esc(info(x.c).pinyin || '')}</b> ${U.esc(info(x.c).meaning || '')}${x.done ? ' ✓' : ''}</div></div>`;
+    if (!cs.core.length) { /* only extras */ }
+    return `<div class="box"><div class="box-title">✍️ Write ${cs.core.length ? 'these characters' : 'extra characters'}</div>
+        <div class="box-sm">${cs.core.length ? 'The simplest characters of this unit. Master Wang shows you how, stroke by stroke; the test asks for these.' : 'Optional.'}</div>
+        <div class="jy-chars">${cs.core.map(card).join('')}</div>
+        <div class="actions" style="margin-top:8px">${cs.coreDone ? '<span class="grow sub" style="align-self:center">All written ✓</span>' : `<button type="button" class="btn btn-primary grow" data-click="jy-write" data-arg="core">✍️ ${WR.hasLesson() ? 'Continue the lesson' : `Write ${Math.min(4, cs.coreLeft.length)} character${cs.coreLeft.length === 1 ? '' : 's'}`}</button>`}</div></div>
+      ${cs.extra.length ? `<div class="box"><div class="box-title">➕ Also in this unit <span class="sub">(optional — not in the test)</span></div><div class="jy-chars">${cs.extra.map(card).join('')}</div>
+        ${cs.extraLeft.length ? `<div class="actions" style="margin-top:8px"><button type="button" class="btn btn-ghost grow" data-click="jy-write" data-arg="extra">✍️ Write ${Math.min(4, cs.extraLeft.length)} more</button></div>` : '<div class="sub" style="margin-top:6px">All written ✓</div>'}</div>` : ''}
+      <div class="actions">${cs.coreDone ? nextStepBtn(u, 'write') : `<button type="button" class="btn btn-ghost grow" data-click="jy-step" data-arg="use">Skip for now →</button>`}</div>`;
+  }
+
+  function unitView() {
+    const u = unit();
+    const body = step === 'meet' ? meetView(u) : step === 'write' ? writeView(u) : intro(u, step);
+    return `<div class="jy stack">${header(u)}${stepper(u)}${body}</div>`;
+  }
+
+  // ───────────── running exercises ─────────────
+  const cur = () => run && run.qs[run.i];
+  const label = (h) => UI.wordLabel(h, true);
+  function qBody(q, st) {
+    const fb = st.done ? `<div class="box ${st.ok ? 'green' : 'amber'} jy-fb"><b>${st.ok ? '✓ Right!' : (run.exam ? 'Not this time' : '✓ Got it')}</b><div style="margin-top:4px">${UI.sentence({ hanzi: q.reveal.hanzi, english: q.reveal.english }, { size: 'md', plain: true, discover: false })}</div></div>` : (st.msg ? `<div class="pr-msg">${U.esc(st.msg)}</div>` : '');
+    let prompt = '', area = '';
+    const opt = (html, i, extraCls = '') => `<button type="button" class="popt ${extraCls} ${st.done && i === q.answer ? 'ok' : ''} ${st.wrong.includes(i) || (st.done && !st.ok && st.picked === i) ? 'bad' : ''}" data-click="jy-pick" data-arg="${i}" ${st.done || st.wrong.includes(i) ? 'disabled' : ''}>${html}</button>`;
+    if (q.type === 'listen' || q.type === 'phrase-listen') {
+      prompt = `<div class="pq">🎧 ${U.esc(q.prompt)}</div><div class="row" style="gap:8px;justify-content:center"><button type="button" class="btn btn-ghost" data-click="jy-play">🔁 Again</button><button type="button" class="btn btn-ghost" data-click="jy-play" data-arg="slow">🐢 Slowly</button></div>`;
+      area = `<div class="popts">${q.options.map((o, i) => opt(U.esc(o), i)).join('')}</div>`;
+    } else if (q.type === 'read') {
+      prompt = `<div class="pq">${U.esc(q.prompt)}</div><div style="text-align:center">${UI.sentence({ hanzi: q.hanzi, english: '' }, { size: 'lg', translation: false, discover: false })}</div>`;
+      area = `<div class="popts">${q.options.map((o, i) => opt(U.esc(o), i)).join('')}</div>`;
+    } else if (q.type === 'gap') {
+      const gap = q.tokens.map((t) => (t === null ? '<span class="jy-blank">＿＿</span>' : /[㐀-鿿]/.test(t) ? U.esc(t) : U.esc(t))).join('');
+      prompt = `<div class="pq">${U.esc(q.prompt)}</div><div class="pgap hz">${gap}</div><div class="sub" style="text-align:center">${U.esc(q.phrase.english)}</div>`;
+      area = `<div class="popts">${q.options.map((o, i) => opt(label(o), i)).join('')}</div>`;
+    } else if (q.type === 'char') {
+      prompt = `<div class="pq">${U.esc(q.prompt)}</div>`;
+      area = `<div class="popts jy-charopts">${q.options.map((o, i) => opt(`<span class="hz jy-bigchar">${U.esc(o)}</span>`, i)).join('')}</div>`;
+    } else if (q.type === 'build') {
+      const used = new Set(st.tray);
+      const tray = st.tray.length ? st.tray.map((ti, k) => `<button type="button" class="tile-btn picked" data-click="jy-untile" data-arg="${k}">${label(q.tiles[ti])}</button>`).join('') : '<span class="tray-empty">Tap the tiles in order…</span>';
+      const bank = q.tiles.map((t, i) => `<button type="button" class="tile-btn ${used.has(i) ? 'used' : ''}" data-click="jy-tile" data-arg="${i}" ${st.done ? 'disabled' : ''}>${label(t)}</button>`).join('');
+      const hint = st.hint ? `<div class="box sky box-sm">💡 ${st.hint >= 2 ? `Pinyin: <b>${U.esc(D.sentencePinyin(q.phrase.hanzi))}</b>` : `It starts with <b class="hz">${U.esc(q.target[0])}</b>`}</div>` : '';
+      prompt = `<div class="pq">Say it in Chinese: <b>“${U.esc(q.phrase.english)}”</b></div><div style="text-align:center"><button type="button" class="btn btn-ghost btn-sm" data-click="jy-play">🔊 Hear it</button></div>`;
+      area = `<div class="tray">${tray}</div><div class="bank">${bank}</div>${hint}`;
+    }
+    const check = q.type === 'build' && !st.done;
+    const hintBtn = q.type === 'build' && !st.done && !run.exam ? `<button type="button" class="btn btn-hint ${st.hint >= 2 ? 'invisible' : ''}" data-click="jy-hint">${st.hint ? '💡 More' : '💡 Hint'}</button>` : '';
+    return `<div class="pr-body">${prompt}${area}</div>${fb}
+      <div class="actions">${hintBtn}${st.done ? `<button type="button" class="btn btn-primary grow" data-click="jy-next">${run.i === run.qs.length - 1 ? (run.exam ? 'See my result →' : 'Finish →') : 'Next →'}</button>` : check ? '<button type="button" class="btn btn-primary grow" data-click="jy-check">Check</button>' : '<span class="grow"></span>'}</div>`;
+  }
+  function runView() {
+    const u = unit(), q = cur();
+    const dotsHtml = run.qs.map((x, i) => `<span class="w-slot ${i < run.i ? 'done' : i === run.i ? 'cur' : ''}"></span>`).join('');
+    return `<div class="jy stack"><div class="pr-head jy-run-head"><b>${run.exam ? '📝 Test' : `${STEP_LABEL[run.step][0]} ${STEP_LABEL[run.step][1]}`} · ${U.esc(u.title)}</b><div class="w-slots">${dotsHtml}</div><button type="button" class="w-x" data-click="jy-quit" aria-label="Leave">✕</button></div>${qBody(q, run.st)}</div>`;
+  }
+  const newState = () => ({ done: false, ok: false, picked: -1, wrong: [], tray: [], hint: 0, mistakes: 0, msg: '' });
+  function begin(s, exam, skipped) {
+    const u = unit();
+    const qs = J.questions(u, s);
+    if (!qs.length) { MSC.log.say('Nothing to practise here yet.'); return; }
+    run = { step: s, qs, i: 0, st: newState(), exam: !!exam, skipped: !!skipped, correct: 0, missed: [] };
+    view = 'run'; render();
+    autoplay();
+  }
+  function autoplay() { const q = cur(); if (q && q.say) setTimeout(() => { if (cur() === q && !run.st.done) say(q.say); }, 300); }
+
+  function answer(ok) {
+    const q = cur(), st = run.st;
+    st.done = true; st.ok = ok;
+    if (ok && st.mistakes === 0 && st.hint === 0) run.correct++; else run.missed.push(q);
+    J.record(q, { mistakes: ok ? st.mistakes : st.mistakes + 1, hint: ok ? st.hint : 3 });
+    if (q.reveal && (ok || run.exam)) say(q.reveal.hanzi);
+    render();
+  }
+  function wrong(msg) { run.st.mistakes++; run.st.msg = msg; if (run.st.mistakes >= 2 && cur().type === 'build') run.st.hint = Math.max(run.st.hint, 1); render(); }
+
+  function finishRun() {
+    const u = unit();
+    if (run.exam) {
+      const res = J.finishTest(u, run.correct, run.qs.length, { skipped: run.skipped });
+      last = { exam: true, res, missed: run.missed, total: run.qs.length, correct: run.correct, skipped: run.skipped };
+    } else {
+      J.markStep(u.id, run.step);
+      if (run.step === 'say') J.introduce({ ...u, words: [] });          // the phrases go into the phrase book
+      last = { exam: false, step: run.step, total: run.qs.length, correct: run.correct };
+    }
+    run = null; view = 'result'; render(); top();
+  }
+
+  function resultView() {
+    const u = unit(), r = last;
+    if (r.exam) {
+      const nextUnit = J.units().filter((x) => J.ready(x)).find((x, i, a) => a[i - 1] && a[i - 1].id === u.id);
+      const miss = r.missed.map((q) => `<div class="jy-miss">${UI.sentence({ hanzi: q.reveal.hanzi, english: q.reveal.english }, { size: 'sm', plain: true, discover: false })}</div>`).join('');
+      return `<div class="jy stack">${header(u)}
+        <div class="box ${r.res.passed ? 'green' : 'amber'}"><div class="box-title">${r.res.passed ? (r.skipped ? '✓ You tested out of this unit!' : '🎉 Unit passed!') : 'Not quite yet'}</div>
+          <div class="jy-score">${r.res.pct}%</div><div class="box-sm">${r.correct} of ${r.total} right first time · pass mark ${Math.round(J.PASS * 100)}%${r.res.first ? ' · +XP' : ''}</div></div>
+        ${r.missed.length ? `<div class="box"><div class="box-title">Worth another look</div>${miss}</div>` : ''}
+        <div class="actions">${r.res.passed
+          ? (nextUnit ? `<button type="button" class="btn btn-primary grow" data-click="jy-open" data-arg="${nextUnit.id}">Next unit: ${U.esc(nextUnit.title)} →</button>` : '<button type="button" class="btn btn-primary grow" data-click="jy-path">Back to the path →</button>')
+          : `<button type="button" class="btn btn-ghost grow" data-click="jy-step" data-arg="meet">Review the unit</button><button type="button" class="btn btn-primary grow" data-click="jy-start" data-arg="test">Try the test again</button>`}</div>
+        ${r.res.passed ? '<div class="actions"><button type="button" class="btn btn-ghost grow" data-click="jy-path">☰ Path</button></div>' : ''}</div>`;
+    }
+    const nx = J.STEPS[J.STEPS.indexOf(r.step) + 1];
+    return `<div class="jy stack">${header(u)}
+      <div class="box green"><div class="box-title">✓ ${STEP_LABEL[r.step][1]} complete</div><div class="box-sm">${r.correct} of ${r.total} right first time. ${r.step === 'say' ? 'The phrases are in your phrase book now.' : 'Your word scores are updated.'}</div></div>
+      <div class="actions"><button type="button" class="btn btn-ghost" data-click="jy-start" data-arg="${r.step}">↺ Again</button>${nx ? `<button type="button" class="btn btn-primary grow" data-click="jy-step" data-arg="${nx}">Continue to ${STEP_LABEL[nx][1]} →</button>` : ''}</div></div>`;
+  }
+
+  // ───────────── render + actions ─────────────
+  function render() {
+    if (!root()) return;
+    root().innerHTML = view === 'path' ? pathView() : view === 'unit' ? unitView() : view === 'run' ? runView() : resultView();
+  }
+  JU.render = render;
+  JU.show = () => { render(); window.scrollTo({ top: 0 }); };
+  JU.current = () => cur();
+  JU.state = () => ({ view, uid, step, running: !!run });
+
+  const A = MSC.actions;
+  A['jy-open'] = (id) => {
+    const u = J.unit(id); if (!J.ready(u)) return;
+    uid = id; step = J.passed(id) ? 'meet' : J.nextStep(u); view = 'unit'; run = null;
+    meetI = J.stepDone(id, 'meet') ? u.scene.length : 1;
+    render(); top();
+    if (step === 'meet' && !J.stepDone(id, 'meet')) introduceLine();
+  };
+  A['jy-path'] = () => { view = 'path'; run = null; render(); top(); };
+  A['jy-step'] = (s) => { if (!uid) return; step = s; view = 'unit'; run = null; if (s === 'meet') meetI = J.stepDone(uid, 'meet') ? unit().scene.length : Math.max(1, meetI); render(); top(); };
+  A['jy-start'] = (s) => { if (!uid) return; step = s; begin(s, s === 'test', false); };
+  A['jy-testout'] = (id) => { uid = id; step = 'test'; begin('test', true, true); };
+  A['jy-quit'] = () => { run = null; view = 'unit'; render(); };
+  A['jy-more'] = () => { const u = unit(); if (meetI < u.scene.length) meetI++; introduceLine(); render(); revealEnd(); };
+  function introduceLine() {
+    const u = unit(); if (!u) return;
+    const l = u.scene[meetI - 1];
+    introduces(u, meetI - 1).forEach((w) => { MSC.vocab.discover(w); MSC.mastery.seen(w); });
+    if (l && l.who === 'npc') say(l.hanzi);
+    if (meetI >= u.scene.length) J.markStep(u.id, 'meet');
+  }
+  function revealEnd() { requestAnimationFrame(() => { const a = [...root().querySelectorAll('.jy > .actions')].pop(); if (a && MSC.panel && MSC.panel.revealBottom) MSC.panel.revealBottom(a); }); }
+  A['jy-write'] = (which) => {
+    const u = unit(), cs = J.charStatus(u);
+    const sess = J.startWriting(which === 'extra' ? cs.extraLeft : cs.coreLeft);
+    if (sess) MSC.writer.begin(sess);
+  };
+  A['jy-play'] = (slow) => { const q = cur(); if (!q) return; const t = q.say || (q.phrase && q.phrase.hanzi) || q.hanzi; const r = S.rate; if (slow === 'slow') S.rate = 0.55; say(t); S.rate = r; };
+  A['jy-pick'] = (i) => {
+    const q = cur(); if (!q || run.st.done) return; i = Number(i);
+    run.st.picked = i;
+    if (i === q.answer) return answer(true);
+    if (run.exam) return answer(false);
+    run.st.wrong.push(i); wrong('Not that one — try again.');
+  };
+  A['jy-tile'] = (i) => { const q = cur(); if (!q || run.st.done) return; i = Number(i); if (!run.st.tray.includes(i)) run.st.tray.push(i); render(); };
+  A['jy-untile'] = (k) => { const q = cur(); if (!q || run.st.done) return; run.st.tray.splice(Number(k), 1); render(); };
+  A['jy-hint'] = () => { const q = cur(); if (!q || run.st.done || run.exam) return; run.st.hint = Math.min(2, run.st.hint + 1); render(); };
+  A['jy-check'] = () => {
+    const q = cur(); if (!q || run.st.done) return;
+    const built = run.st.tray.map((i) => q.tiles[i]).join('');
+    if (!built) { run.st.msg = 'Tap some tiles first.'; return render(); }
+    if (built === q.target.join('')) return answer(true);
+    run.st.tray = [];
+    if (run.exam) return answer(false);
+    wrong('Not quite — try again.');
+  };
+  A['jy-next'] = () => {
+    if (!run || !run.st.done) return;
+    if (run.i >= run.qs.length - 1) return finishRun();
+    run.i++; run.st = newState(); render(); autoplay();
+  };
+
+  // coming back from Master Wang: the Write step may be complete now
+  const refreshWrite = () => { if (!shown() || view !== 'unit' || step !== 'write') return; J.checkWrite(unit()); render(); };
+  MSC.on('writer-closed', refreshWrite);
+  MSC.on('writing-changed', refreshWrite);
+  MSC.on('journey-changed', () => { if (shown() && view === 'path') render(); });
+})(window.MSC = window.MSC || {});

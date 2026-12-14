@@ -397,6 +397,55 @@ texts.forEach(([where, text]) => {
   Object.keys(MSC.data.chats || {}).forEach((id) => { if (!ids.has(id)) errors.push(`chat set "${id}" has no person with that id on any stage`); });
 })();
 
+// ── journey: units use only words introduced so far; core/extra characters exist at Master Wang's ──
+(function checkJourney() {
+  const J = MSC.data.journey, D = MSC.dict;
+  if (!J) { errors.push('data/journey.js is missing'); return; }
+  const taught = new Set([...MSC.data.writing.tutorial, ...MSC.data.writing.pool].map((c) => c.char));
+  const known = new Set(), ids = new Set(), introduced = new Map(), coreByLevel = {};
+  const hasZh = (t) => /[㐀-鿿]/.test(t || '');
+  J.units.forEach((u) => {
+    if (ids.has(u.id)) errors.push(`journey: duplicate unit id ${u.id}`);
+    ids.add(u.id);
+    if (!u.title || !u.blurb) errors.push(`journey ${u.id}: needs title and blurb`);
+    if (u.ready === false) return;
+    ['goal', 'npc', 'words', 'scene', 'phrases', 'grammar', 'core', 'extra'].forEach((k) => { if (u[k] === undefined) errors.push(`journey ${u.id}: missing ${k}`); });
+    if (hasZh(u.goal)) errors.push(`journey ${u.id}: the goal must be English only`);
+    u.words.forEach((w) => {
+      if (!D.get(w)) errors.push(`journey ${u.id}: word ${w} is not in the dictionary`);
+      if (introduced.has(w)) errors.push(`journey ${u.id}: word ${w} was already introduced in ${introduced.get(w)}`);
+      introduced.set(w, u.id); known.add(w);
+    });
+    const used = new Set();
+    const checkText = (t, where) => {
+      D.segment(t).forEach((tok) => {
+        if (tok.kind === 'unknown') errors.push(`journey ${u.id} ${where}: "${tok.hanzi}" is not in the dictionary (${t})`);
+        else if (tok.kind === 'word') {
+          used.add(tok.hanzi);
+          if (!known.has(tok.hanzi) && !(J.names || []).includes(tok.hanzi) && !tok.hanzi.split('').every((c) => known.has(c) && false)) errors.push(`journey ${u.id} ${where}: "${tok.hanzi}" is not introduced yet (${t})`);
+        } else if (tok.kind === 'number') tok.parts.forEach((d) => { used.add(d); if (!known.has(d)) errors.push(`journey ${u.id} ${where}: number word "${d}" is not introduced yet (${t})`); });
+      });
+    };
+    u.scene.forEach((l, i) => {
+      if (!['npc', 'you'].includes(l.who) || !l.hanzi || !l.english) errors.push(`journey ${u.id}: scene line ${i + 1} needs who, hanzi and english`);
+      checkText(l.hanzi, `scene ${i + 1}`);
+    });
+    u.phrases.forEach((p, i) => { if (!p.english) errors.push(`journey ${u.id}: phrase ${i + 1} needs english`); checkText(p.hanzi, `phrase ${i + 1}`); });
+    (u.grammar.examples || []).forEach((x, i) => checkText(x.hanzi, `grammar example ${i + 1}`));
+    if (u.words.length && u.phrases.length < 3) errors.push(`journey ${u.id}: needs at least 3 phrases to say`);
+    u.words.forEach((w) => { if (![...used].some((x) => x === w || (x.includes(w) && x.length > w.length))) warn.push(`journey ${u.id}: new word ${w} is never used in the scene or phrases`); });
+    if (u.core.length > 4) errors.push(`journey ${u.id}: at most 4 core characters per unit (Wang's lesson size)`);
+    [...u.core, ...u.extra].forEach((c) => { if (!taught.has(c)) errors.push(`journey ${u.id}: character ${c} cannot be learned at Master Wang`); });
+    new Set([...u.core, ...u.extra]).size === u.core.length + u.extra.length || errors.push(`journey ${u.id}: a character is listed twice`);
+    coreByLevel[u.level] = (coreByLevel[u.level] || []).concat(u.core);
+  });
+  Object.entries(coreByLevel).forEach(([l, cs]) => {
+    if (new Set(cs).size !== cs.length) errors.push(`journey level ${l}: a core character appears in two units`);
+    if (Number(l) === 1 && (cs.length < 20 || cs.length > 30)) errors.push(`journey level 1: ${cs.length} core characters (aim for 20–30)`);
+  });
+  console.log(`journey: ${J.units.filter((u) => u.ready !== false).length} units ready, ${introduced.size} words, core characters per level ${Object.entries(coreByLevel).map(([l, c]) => `${l}:${c.length}`).join(' ')}`);
+})();
+
 // Objectives must be English only.
 ['gateObjective', 'brokeObjective', 'roundDone'].forEach((k) => {
   if (/[㐀-鿿]/.test(MSC.data.quests.barista[k])) errors.push(`barista.${k} must not contain Chinese`);

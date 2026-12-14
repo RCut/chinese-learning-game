@@ -47,6 +47,7 @@
       <div class="log-bar"><span class="log-ic" aria-hidden="true">🔔</span><div id="log-latest" class="log-latest"></div><span id="log-n" class="log-n"></span><button type="button" id="log-toggle" class="log-toggle" data-click="log-toggle" aria-expanded="false" aria-label="Show or hide all notifications">▾</button></div>
       <div class="log-pop"><div id="log-list" class="log-list"></div><div class="log-foot"><button type="button" class="btn btn-ghost btn-sm" data-click="log-clear">Clear log</button></div></div>
     </section>
+    <section id="view-journey" class="hidden"><div id="journey-root" class="journey-root"></div></section>
     <section id="view-stage" class="stage-layout">
       <div class="card stage-card">
         <h2 class="stage-title" id="stage-title">Street</h2>
@@ -86,6 +87,12 @@
     <section id="view-settings" class="hidden">
       <div class="card settings-card">
         <div class="settings-head"><h2>⚙️ Settings</h2><button type="button" class="btn btn-ghost btn-sm" data-click="settings">Done</button></div>
+
+        <div class="set-sec">
+          <h3>Game mode</h3>
+          <div class="sub">The <b>learning journey</b> teaches you step by step, one small topic at a time. The <b>open world</b> lets you wander and talk to anyone. They share your words and progress.</div>
+          <div class="seg" id="mode-seg"><button type="button" data-click="mode" data-arg="journey">🧭 Learning journey</button><button type="button" data-click="mode" data-arg="world">🗺️ Open world</button></div>
+        </div>
 
         <div class="set-sec">
           <h3>How Chinese is shown</h3>
@@ -184,6 +191,7 @@
   <script src="data/ui-text.js"></script>
   <script src="data/phrases.js"></script>
   <script src="data/levels.js"></script>
+  <script src="data/journey.js"></script>
   <script src="data/writing.js"></script>
   <script src="data/chat.js"></script>
   <script src="data/chats/market.js"></script>
@@ -215,6 +223,7 @@
   <script src="js/game/writing.js"></script>
   <script src="js/game/chat.js"></script>
   <script src="js/game/levels.js"></script>
+  <script src="js/game/journey.js"></script>
   <!-- SCREENS -->
   <script src="js/ui/recognizer.js"></script>
   <script src="js/ui/panel.js"></script>
@@ -226,6 +235,7 @@
   <script src="js/ui/practice.js"></script>
   <script src="js/ui/teach.js"></script>
   <script src="js/ui/levelup.js"></script>
+  <script src="js/ui/journey.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

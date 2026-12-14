@@ -71,6 +71,12 @@ Six places. Walk with the arrow keys / WASD / on-screen pad, or tap the map or a
 - **Hints are on demand:** nothing helpful is shown by default. 💡 Hint → grammar/pattern → word-by-word clue → the answer. A wrong
   answer opens the next level; the answer is always your call. Objectives are English-only.
 
+## Learning journey (a guided alternative to the open world)
+
+Settings → **Game mode** switches between the open world and a linear **learning journey** (they share one vocabulary, phrase book and mastery). The Stage tab becomes **Journey**: a path of units, one situation each (Hello, Numbers, At the café, Eating, Family, At the market, Where?, Days and time, Describing, A day out; Level 2 is listed as "coming soon").
+Inside a unit: **Meet** (a short scene, new words in batches under the line that introduces them, one grammar point) → **Listen** (never scored) → **Say** (build each phrase from tiles) → **Write** (Master Wang teaches the unit's 2–3 *core* characters, tested; plus *extra* characters from the unit, optional) → **Use** (reading, gaps, building, with earlier words mixed in) → **Test** (10 questions, pass at 70%, unlimited retries).
+Nothing is locked: any unit can be opened, and **Test out** skips a unit by passing its test. Content is `data/journey.js`; the validator checks that every scene and phrase only uses words introduced so far and that Level 1 has 20–30 core characters. Logic: `js/game/journey.js`, screens: `js/ui/journey.js`.
+
 ## Master Wang — learning to write (王师傅)
 
 - **Tutorial** (一, 十), then lessons: Wang offers 8 random unlearned characters (lowest tier first, unlimited reshuffle); pick 4.
@@ -118,7 +124,8 @@ data/                   CONTENT — edit these, no game code needed
   stages/<place>.js     one place: map, signs, objects (simple words), people, doors
   art/<place>.js        the pixel art: that place's objects, doors, ground tiles (art/shared.js: people, shared tiles)
   chat.js · chats/      conversations: Xiao Li · other NPCs (market.js = shopkeeper)
-  levels.js             the journey: per level the share of words to learn, the tasks, the unlock text
+  journey.js            the learning journey: units (words, scene, phrases, grammar, core and extra characters)
+  levels.js             the open-world levels: per level the share of words to learn, the tasks, the unlock text
   phrases.js            the phrase book: chapters and phrases (a phrase's HSK level is computed from its words)
   menu.js · quests.js · ui-text.js   café menu/prices, quest dialogue and hints, interface text
   writing.js · strokes.js            Wang's pool, rules and dialogue · GENERATED stroke data
@@ -190,6 +197,7 @@ node tests/e2e-chat.js            # talking to Xiao Li and the shopkeeper: tiles
 node tests/e2e-speak.js           # speech input (mocked recogniser)
 node tests/e2e-levels.js          # level 1 shows only HSK 1 content; the phrase screen; levelling up to HSK 2
 node tests/e2e-practice.js        # notebook tabs, HSK only, mastery bars, word↔phrase links, Practice (listening never scores)
+node tests/e2e-journey.js         # the learning journey: mode switch, a whole unit, 70% test, test out, remembered, phone
 node tests/e2e-settings.js        # the ⚙️ settings tab: display options and voice, remembered, nothing left in the top bar
 node tests/e2e-scroll.js          # phones: the dialogue pane scrolls with the page; map ⇄ dialogue navigation
 node tests/e2e-log.js             # the notification log: one row / scrollable list, clickable words, no popups left

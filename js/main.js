@@ -23,18 +23,26 @@
     MSC.notebook.render();
   }
 
-  /** 'stage' | 'notebook' | 'settings' */
+  /** 'stage' | 'notebook' | 'settings' — "stage" is the map in the open world, or the path of units in the learning journey */
   function showTab(tab) {
     if (tab !== 'settings') S.lastTab = tab;
-    document.getElementById('view-stage').classList.toggle('hidden', tab !== 'stage');
+    const journey = S.mode === 'journey';
+    document.getElementById('view-stage').classList.toggle('hidden', !(tab === 'stage' && !journey));
+    document.getElementById('view-journey').classList.toggle('hidden', !(tab === 'stage' && journey));
     document.getElementById('view-notebook').classList.toggle('hidden', tab !== 'notebook');
     document.getElementById('view-settings').classList.toggle('hidden', tab !== 'settings');
     document.getElementById('tab-stage').classList.toggle('on', tab === 'stage');
     document.getElementById('tab-notebook').classList.toggle('on', tab === 'notebook');
     document.getElementById('tab-settings').classList.toggle('on', tab === 'settings');
     if (tab === 'notebook') MSC.notebook.render();
+    if (tab === 'stage' && journey) MSC.journeyUI.render();
     if (tab === 'settings') window.scrollTo({ top: 0 });
   }
+  function applyMode() {
+    document.getElementById('tab-stage').textContent = S.mode === 'journey' ? '🧭 Journey' : '🗺️ Stage';
+    document.querySelectorAll('#mode-seg button').forEach((b) => b.classList.toggle('on', b.dataset.arg === S.mode));
+  }
+  MSC.actions.mode = (m) => { S.mode = m === 'journey' ? 'journey' : 'world'; MSC.progress.save(); applyMode(); showTab('stage'); window.scrollTo({ top: 0 }); };
 
   MSC.actions.tab = showTab;
   MSC.actions.tier = setTier;
@@ -101,6 +109,7 @@
     MSC.stage.build();
     updateStats();
     setTier(S.displayMode || 2);
+    applyMode();
     MSC.speech.syncRate();
     const sfx = document.getElementById('sfx-on');
     if (sfx) { sfx.checked = !MSC.sfx.muted; sfx.addEventListener('change', () => { MSC.sfx.muted = !sfx.checked; MSC.progress.save(); if (sfx.checked) MSC.sfx.enter('home'); }); }

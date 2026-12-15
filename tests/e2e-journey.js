@@ -68,6 +68,11 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   ok('…and the phrases are in the phrase book afterwards', await p.evaluate(() => MSC.phrases.has(MSC.phrases.find('你好吗？')[0].id) && MSC.journey.stepDone('l1u1', 'say')));
   ok('…and the words gained a first mastery score', await p.evaluate(() => MSC.mastery.score('你好') > 0 || MSC.mastery.score('好') > 0));
 
+  await p.evaluate(() => { const u = MSC.journey.unit('l1u1'); MSC.journeyUI.preview('l1u1', MSC.journey.questions(u, 'use').find((q) => q.type === 'gap')); });
+  ok('a gap exercise shows the sentence in pinyin and English under every option', await p.evaluate(() => /[a-zǎ]/i.test(document.querySelector('.pgap').nextElementSibling.textContent) && [...document.querySelectorAll('.popt')].every((o) => o.querySelector('.jy-gloss') && o.querySelector('.jy-gloss').textContent.length > 0)));
+  await p.evaluate(() => { const u = MSC.journey.unit('l1u1'); MSC.journeyUI.preview('l1u1', MSC.journey.questions(u, 'say')[0]); });
+  ok('building tiles carry their English too', await p.evaluate(() => [...document.querySelectorAll('.bank .tile-btn')].every((o) => o.querySelector('.jy-gloss'))));
+  await p.evaluate(() => MSC.actions['jy-quit']());
   console.log('— Write');
   await p.click('[data-click="jy-step"][data-arg="write"]'); await p.waitForTimeout(200);
   ok('Write lists the core characters (and extras as optional)', (await p.$$('.jy-char')).length >= 8 && /Also in this unit/.test(await text(p)));

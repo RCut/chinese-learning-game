@@ -57,6 +57,14 @@
         ],
         grammar: { title: 'Yes/no questions with 吗, and 是 / 不', text: 'Put 吗 at the end of a statement to turn it into a yes/no question. 是 is “to be”; put 不 before a verb to negate it.',
           examples: [{ hanzi: '你好吗？', english: 'How are you?' }, { hanzi: '你是小明吗？', english: 'Are you Xiao Ming?' }, { hanzi: '我不是小明。', english: 'I am not Xiao Ming.' }] },
+        tips: [
+          { about: '你好吗', title: 'Nobody asks 你好吗 every day', text: 'It is the textbook “How are you?”, but people rarely ask it of someone they see often. It fits when you have not met for a long time, or someone looks unwell. Say it like locals do:',
+            list: [{ when: 'Strangers, shops, first meetings', hanzi: '你好！', english: 'Hello (more respectful: 您好)' }, { when: 'Friends you see often', hanzi: '嗨！吃了吗？', english: 'Hi! Have you eaten? (a greeting, not an invitation)' }, { when: 'After a long time', hanzi: '好久不见！最近怎么样？', english: 'Long time no see! How have you been?' }, { when: 'Answering', hanzi: '还不错 / 挺好的 / 还行', english: 'Not bad / quite good / so-so' }] },
+          { about: '很', title: '很 is not just “very”', text: 'An adjective does not take 是. 很 is the default link between the subject and an adjective, so 我很好 simply means “I am well” — the “very” is weak. Translating word for word from English goes wrong:',
+            examples: [{ hanzi: '你很漂亮。', english: 'You are beautiful.' }, { hanzi: '你是漂亮。', english: 'Word for word from English — don’t say this', bad: true }] },
+          { about: '不', title: 'No word for “yes” and “no”', text: 'Answer a question by repeating its verb. 是 only means “to be”. Also: before a 4th tone, 不 is said bú (不是 → bú shì).',
+            examples: [{ hanzi: '你喝茶吗？', english: 'Do you drink tea?' }, { hanzi: '喝。', english: 'Yes (I drink).' }, { hanzi: '不喝。', english: 'No (I don’t drink).' }] },
+        ],
         core: ['口', '不', '见'], extra: ['好', '叫', '名', '什', '么'],
       },
       {
@@ -82,6 +90,12 @@
         ],
         grammar: { title: 'Numbers 11–99', text: 'Chinese numbers are logical: ten + a digit is 11–19 (十一), a digit + ten is a multiple of ten (二十), and a digit + 十 + a digit is the rest (二十五).',
           examples: [{ hanzi: '十五', english: '15' }, { hanzi: '二十', english: '20' }, { hanzi: '九十九', english: '99' }, { hanzi: '五个', english: 'five (items)' }, { hanzi: '一零一', english: 'one-oh-one (room 101)' }] },
+        tips: [
+          { about: '二', title: '二 or 两?', text: 'Use 二 for counting and number sequences (一，二，三 · 二十). Before a measure word use 两.',
+            examples: [{ hanzi: '两个人。', english: 'Two people.' }, { hanzi: '二个人。', english: 'Not with a measure word', bad: true }] },
+          { about: '几', title: 'Asking age: 几 or 多大?', text: '几岁 expects a small number, so it is for children. For adults and people your age ask 你多大？. With someone much older it is often better not to ask at all.' },
+          { about: '一', title: 'The tone of 一 changes', text: '一 is yī alone, but yí before a 4th tone (一个 yí gè) and yì before the others (一杯 yì bēi). In phone and room numbers it is said yāo, so it is never confused with 七.' },
+        ],
         core: ['二', '三', '大'], extra: ['九', '四', '五', '六', '七', '岁', '个'],
       },
       {
@@ -106,6 +120,11 @@
         ],
         grammar: { title: 'Counting things: number + measure word + noun', text: 'Between a number and a noun Chinese needs a measure word — here 杯 (cup, glass).',
           examples: [{ hanzi: '一杯茶', english: 'a cup of tea' }, { hanzi: '三杯水', english: 'three glasses of water' }] },
+        tips: [
+          { about: '要', title: '要 is direct — and fine', text: 'In a café 我要… is normal, not rude. Softer: 我想要… (“I would like…”). Friends order casually with 来一杯茶 (“make it a tea”). 请 is for real requests, not a word to add everywhere.' },
+          { about: '杯', title: 'Measure words', text: 'Between a number and a noun there must be a measure word: 一杯茶 (a cup of tea) — never 一茶. The measure word depends on the noun: 杯 for cups and glasses, 个 for many everyday things.' },
+          { about: '喝', title: '喝 for drinks, 吃 for food', text: '喝茶，喝水，喝汤 (soup is “drunk”). 吃 is for solid food — and even medicine: 吃药. Plain 水 usually means hot or warm water; many people drink it that way all year.' },
+        ],
         core: ['水', '木'], extra: ['茶', '喝', '请', '要', '杯', '牛', '奶'],
       },
       {
@@ -129,6 +148,11 @@
         ],
         grammar: { title: '想 — to want to', text: '想 goes before another verb: 想吃 (want to eat), 想喝 (want to drink). To say you don\'t want to, use 不想.',
           examples: [{ hanzi: '我想吃饭。', english: 'I want to eat.' }, { hanzi: '我不想喝水。', english: 'I do not want to drink water.' }] },
+        tips: [
+          { about: '想', title: '想 or 要?', text: '想 is “would like to / feel like” — a wish, and softer. 要 is firmer: “I want / I need / I will”. 我想吃面条儿 is a wish; 我要面条儿 is an order. 不想 is also the polite way to say no.' },
+          { about: '好吃', title: 'The pattern 好 + verb', text: '好 + a verb means “good to …”: 好吃 (tasty), 好喝 (nice to drink), 好看 (nice to look at), 好听 (nice to hear), 好玩儿 (fun). One of the most useful patterns in Chinese.' },
+          { about: '饭', title: '饭 is “rice” and “a meal”', text: '饭 is cooked rice and also a meal in general: 吃饭 = to eat, 做饭 = to cook, 米饭 = rice itself. People greet each other with 吃了吗？ — a greeting, not an invitation.' },
+        ],
         core: ['米', '心'], extra: ['吃', '饭', '菜', '想', '面', '包', '果', '苹'],
       },
       {
@@ -152,6 +176,11 @@
         ],
         grammar: { title: '有 and 没有', text: '有 means “to have” and “there is”. Its negative is 没有 (never 不有).',
           examples: [{ hanzi: '我有姐姐。', english: 'I have an older sister.' }, { hanzi: '我没有弟弟。', english: 'I do not have a younger brother.' }] },
+        tips: [
+          { about: '哥哥', title: 'Older or younger?', text: 'There is no plain word for “brother” or “sister”: 哥哥 and 姐姐 are older, 弟弟 and 妹妹 are younger. To count a family use 口: 你家有几口人？ (“mouths”).' },
+          { about: '没有', title: '没有, never 不有', text: '有 is negated with 没: 我没有哥哥. Never 不有. 没有 also answers 有 questions: 你有姐姐吗？ 有。/ 没有。' },
+          { about: '家', title: '家 is “home” and “family”; drop the 的', text: '我家 means both my home and my family. With close relations people leave out 的: 我妈妈, 我姐姐 — not 我的妈妈.' },
+        ],
         core: ['人', '女', '子'], extra: ['家', '爸', '妈', '哥', '姐', '弟', '妹', '有'],
       },
       {
@@ -175,6 +204,11 @@
         ],
         grammar: { title: '太…了 — too / so', text: 'Wrap an adjective in 太…了 to say “too …” or “so …!”.',
           examples: [{ hanzi: '太贵了！', english: 'Too expensive!' }, { hanzi: '太便宜了！', english: 'So cheap!' }] },
+        tips: [
+          { about: '贵', title: 'Bargaining is normal', text: 'At markets and stalls (not in big shops) people bargain. A common start is 太贵了！, then 便宜一点儿，好吗？ — “a little cheaper?”. Walking away often gets you the better price.' },
+          { about: '块', title: 'Saying prices', text: '块 is what you say; 元 is what is written. A last digit after 块 is understood to be tenths: 三块五 = 3.50. 几块钱 is for small amounts, 多少钱 for anything.' },
+          { about: '太', title: '太…了 and 不太', text: '太…了 means “too …” (太贵了) or “so …!” (太好了！). 不太 + adjective is “not very” and sounds gentler than a flat 不: 不太贵 = not too expensive.' },
+        ],
         core: ['小', '少'], extra: ['买', '钱', '块', '贵', '太', '水', '果'],
       },
       {
@@ -199,6 +233,11 @@
         ],
         grammar: { title: '在 — to be at', text: '在 tells you where someone or something is: person/thing + 在 + place.',
           examples: [{ hanzi: '我在这儿。', english: 'I am here.' }, { hanzi: '米饭在那里。', english: 'The rice is over there.' }] },
+        tips: [
+          { about: '在', title: 'The place comes BEFORE the verb', text: 'Chinese says “I at home eat”: 我在家吃饭. Never put the place at the end. On its own 在 means “to be at”: 我在这儿.' },
+          { about: '去', title: '去 or 来: away or toward', text: '去 goes away from the speaker, 来 comes toward the speaker. When a friend calls you, you answer 我来了 (“I’m coming”), not “I’m going”.' },
+          { about: '哪儿', title: '哪儿 or 哪里', text: '哪儿，这儿，那儿 are the spoken (and northern) forms; 哪里，这里，那里 are neutral and fit everywhere. They mean the same.' },
+        ],
         core: ['去', '在', '里'], extra: ['这', '那', '前', '后', '哪', '儿'],
       },
       {
@@ -225,6 +264,11 @@
         ],
         grammar: { title: 'Time words come before the verb', text: 'Say when first, then what: 我明天去。 Clock time is number + 点, and minutes use 分.',
           examples: [{ hanzi: '我今天去。', english: 'I am going today.' }, { hanzi: '现在八点十分。', english: 'It is ten past eight.' }] },
+        tips: [
+          { about: '昨天', title: 'No tenses', text: 'Chinese verbs never change for past or future — a time word does the work: 我昨天去 (I went yesterday), 我明天去 (I will go tomorrow). The time goes before the verb, never at the end.' },
+          { about: '点', title: '两点, 半, 分', text: 'Two o’clock is 两点 (not 二点). Half past is 半: 八点半. Minutes use 分: 八点十分.' },
+          { about: '早上', title: '早 is enough', text: 'Between friends a simple 早！ is the usual morning hello; 早上好 is for being polite. Good night is 晚安. And 周 is the short, everyday form of 星期.' },
+        ],
         core: ['日', '月', '天'], extra: ['今', '明', '昨', '点', '分', '现', '星', '期', '早', '晚', '时', '上', '下'],
       },
       {
@@ -248,6 +292,11 @@
         ],
         grammar: { title: 'Adjectives: very / really, no 是 needed', text: 'In Chinese an adjective can be the predicate by itself — but it usually takes 很 or 真 in front: 我很高兴. Never 我是高兴.',
           examples: [{ hanzi: '我很高兴。', english: 'I am happy.' }, { hanzi: '今天真热！', english: 'It is really hot today!' }] },
+        tips: [
+          { about: '真', title: '很, 真 and 太', text: '很 is just a link (see Hello). 真 is “really!”, with feeling: 你真漂亮！ And 太…了 is “so …!”: 太好看了！ The same pattern can be praise or a complaint (太贵了).' },
+          { about: '漂亮', title: 'Who is 漂亮?', text: '漂亮 is mostly for women, girls and things (clothes, views). 好看 is wider — anything nice to look at. For a man, 帅 is “handsome”.' },
+          { about: '好看', title: 'Receiving a compliment', text: 'Traditionally you modestly deny it: 哪里哪里 or 没有没有 (“not at all”). Today many people simply say 谢谢 — both are fine.' },
+        ],
         core: ['白', '火'], extra: ['热', '冷', '新', '漂', '亮', '看', '高', '兴', '真'],
       },
       {
@@ -270,6 +319,11 @@
         ],
         grammar: { title: 'Putting it together', text: 'You now have questions with 吗, 几, 什么, 哪儿, 多少; counting with measure words; wanting with 想; places with 在 and 去; and times. Mix them freely!',
           examples: [{ hanzi: '我想去那里买茶。', english: 'I want to go there to buy tea.' }] },
+        tips: [
+          { about: '你今天去哪儿？', title: '去哪儿？ is a greeting', text: 'Asking where someone is going is friendly, not nosy — it is like saying “I see you!”. A vague answer is fine: 去买水果.' },
+          { about: '我去买水果', title: 'Two verbs in a row', text: '去 + verb means “go and do”: 我去买水果, 去吃饭, 去喝茶. No word for “to” is needed — the verbs just follow each other.' },
+          { about: '我想喝茶', title: 'The Chinese sentence recipe', text: 'Subject → time → place → verb → object. No plurals, no tenses, no 是 before adjectives. 我明天在家喝茶 = I will drink tea at home tomorrow.' },
+        ],
         core: [], extra: [],
       },
       // ───────────── Level 2 (coming soon) ─────────────

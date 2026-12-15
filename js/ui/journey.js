@@ -63,12 +63,12 @@
   const tipKey = (u, t) => `${u.id}:${t.about}`;
   const tipCard = (u, t) => {
     const ex = (x) => `<div class="jy-tip-ex ${x.bad ? 'bad' : ''}"><span class="mk">${x.bad ? '✗' : '✓'}</span><span><span class="hz">${UI.signHtml(x.hanzi)}</span><small>${U.esc(D.sentencePinyin(x.hanzi))}</small><em>${U.esc(x.english)}</em></span></div>`;
-    const list = (t.list || []).map((x) => `<div class="jy-tip-ex"><span class="mk">•</span><span><span class="hz">${UI.signHtml(x.hanzi)}</span><em>${U.esc(x.when)} — ${U.esc(x.english)}</em></span></div>`).join('');
-    return `<div class="box amber jy-tip-card"><b>${U.esc(t.title)}</b><div class="box-sm">${UI.signHtml(t.text)}</div>${list}${(t.examples || []).map(ex).join('')}</div>`;
+    const list = (t.list || []).map((x) => `<div class="jy-tip-ex"><span class="mk">•</span><span><span class="hz">${UI.signHtml(x.hanzi)}</span><small>${U.esc(D.sentencePinyin(x.hanzi.replace(/[\/]/g, ' ')))}</small><em>${U.esc(x.when)} — ${U.esc(x.english)}</em></span></div>`).join('');
+    return `<div class="box amber jy-tip-card"><b>${UI.zhInline(t.title)}</b><div class="box-sm">${UI.zhInline(t.text)}</div>${list}${(t.examples || []).map(ex).join('')}</div>`;
   };
   const tipsFor = (u, i) => (u.tips || []).filter((t) => tipLine(u, t) === i).map((t) => {
     const k = tipKey(u, t), on = openTips.has(k);
-    return `<div class="jy-tip"><button type="button" class="btn btn-ghost btn-sm jy-tip-btn ${on ? 'on' : ''}" data-click="jy-tip" data-arg="${U.esc(k)}">💡 ${U.esc(t.title)}</button>${on ? tipCard(u, t) : ''}</div>`;
+    return `<div class="jy-tip"><button type="button" class="btn btn-ghost btn-sm jy-tip-btn ${on ? 'on' : ''}" data-click="jy-tip" data-arg="${U.esc(k)}">💡 ${UI.zhInline(t.title)}</button>${on ? tipCard(u, t) : ''}</div>`;
   }).join('');
 
   function meetView(u) {
@@ -81,7 +81,7 @@
     }).join('');
     const done = meetI >= u.scene.length;
     const g = u.grammar;
-    const grammar = done ? `<div class="box amber jy-grammar"><div class="kicker" style="color:#92400e">Grammar</div><b>${U.esc(g.title)}</b><div class="box-sm">${U.esc(g.text)}</div>${(g.examples || []).map((x) => UI.sentence(x, { size: 'md', discover: false })).join('')}</div>` : '';
+    const grammar = done ? `<div class="box amber jy-grammar"><div class="kicker" style="color:#92400e">Grammar</div><b>${UI.zhInline(g.title)}</b><div class="box-sm">${UI.zhInline(g.text)}</div>${(g.examples || []).map((x) => UI.sentence(x, { size: 'md', discover: false })).join('')}</div>` : '';
     return `${lines}${grammar}<div class="actions">${done ? nextStepBtn(u, 'meet') : `<button type="button" class="btn btn-primary grow" data-click="jy-more">${meetI === 1 ? 'Next →' : 'Next →'}</button>`}</div>`;
   }
 

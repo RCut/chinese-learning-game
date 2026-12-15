@@ -26,6 +26,24 @@
     return `<span class="zt sign-zt" data-zh-interactive="1" data-speak="${U.esc(tok.hanzi)}" data-tip-zh="${U.esc(`${tok.hanzi} (${D.tokenPinyin(tok)})`)}" data-tip-en="${U.esc(D.tokenEnglish(tok))}">${U.esc(tok.hanzi)}</span>`;
   }).join('');
 
+  /** English prose with Chinese in it, for learners who can't read hanzi yet: every Chinese run is shown with its pinyin underneath (tap to hear, hold for the meaning). Discovers nothing. */
+  UI.zhInline = (text) => {
+    const toks = D.segment(text); let out = '', run = [], ti = 0;
+    const flush = () => {
+      if (!run.length) return;
+      const nt = toks[ti - 1]; const nxt = nt && nt.kind === 'text' ? nt.text : '';
+      const glossed = /^\s*(\(|=|\u2014|:)/.test(nxt) && !/^\s*\((not|never)\b/.test(nxt);
+      const hz = run.map((t) => t.hanzi).join('');
+      const py = run.map((t) => D.tokenPinyin(t)).join(' ');
+      const en = run.map((t) => D.tokenEnglish(t)).filter(Boolean).join(' · ');
+      out += `<span class="zi zt sign-zt" data-zh-interactive="1" data-speak="${U.esc(hz)}" data-tip-zh="${U.esc(`${hz} (${py})`)}" data-tip-en="${U.esc(en)}"><b class="hz">${U.esc(hz)}</b><small>${U.esc(py)}</small>${glossed ? '' : `<small class="zi-en">${U.esc(en)}</small>`}</span>`;
+      run = [];
+    };
+    toks.forEach((t) => { ti++; if (t.kind === 'text') { flush(); out += U.esc(t.text); } else if (t.kind === 'unknown') { flush(); out += U.esc(t.hanzi); } else run.push(t); });
+    flush();
+    return out;
+  };
+
   /** Mixed English/Chinese text (hints). Chinese runs become tappable tokens. */
   UI.richText = (text) => D.segment(text).map(tokenHtml).join('');
 

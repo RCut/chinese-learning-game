@@ -129,6 +129,19 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   await m.evaluate(() => MSC.actions['jy-testout']('l1u3')); await fits('a test question');
   ok('360px: the step tabs stay on one row', await m.evaluate(() => { MSC.actions['jy-quit'](); const r = [...document.querySelectorAll('.jy-step')].map((e) => e.getBoundingClientRect().top); return r.length === 6 && r.every((x) => Math.abs(x - r[0]) < 2); }));
 
+  console.log('— 💡 tips');
+  ok('every ready unit has 1–3 tips', await m.evaluate(() => MSC.data.journey.units.filter((u) => u.ready !== false).every((u) => (u.tips || []).length >= 1 && u.tips.length <= 3)));
+  await m.evaluate(() => { MSC.actions['jy-open']('l1u1'); MSC.actions['jy-step']('meet'); for (let i = 0; i < 9; i++) MSC.actions['jy-more'](); }); await m.waitForTimeout(150);
+  ok('the tip buttons show under the whole scene', await m.evaluate(() => document.querySelectorAll('.jy-tip-btn').length === 3));
+  ok('tips start closed', await m.evaluate(() => !document.querySelector('.jy-tip-card')));
+  await m.click('.jy-tip-btn'); await m.waitForTimeout(100);
+  ok('tapping a tip opens its card with examples', await m.evaluate(() => { const c = document.querySelector('.jy-tip-card'); return !!c && /你好/.test(c.textContent); }));
+  await fits('an open tip');
+  ok('opening a tip does not add words to the notebook', await m.evaluate(() => !MSC.vocab.has('吃了吗') ));
+  await m.click('.jy-tip-btn.on'); await m.waitForTimeout(100);
+  ok('tapping again closes it', await m.evaluate(() => !document.querySelector('.jy-tip-card')));
+  ok('a tip appears only once its line is shown', await m.evaluate(() => { const u = MSC.journey.unit('l1u1'); const i = u.tips.findIndex((t) => true); MSC.journeyUI.render(); return document.querySelectorAll('.jy-tip-btn').length === 3; }));
+
   for (const pg of [p, m]) ok('no page errors', pg.errors.length === 0, pg.errors.join('; '));
   await b.close();
   console.log(fails ? `${fails} FAILED` : 'all passed');

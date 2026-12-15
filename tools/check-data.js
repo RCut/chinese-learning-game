@@ -434,6 +434,15 @@ texts.forEach(([where, text]) => {
     (u.grammar.examples || []).forEach((x, i) => checkText(x.hanzi, `grammar example ${i + 1}`));
     if (u.words.length && u.phrases.length < 3) errors.push(`journey ${u.id}: needs at least 3 phrases to say`);
     u.words.forEach((w) => { if (![...used].some((x) => x === w || (x.includes(w) && x.length > w.length))) warn.push(`journey ${u.id}: new word ${w} is never used in the scene or phrases`); });
+    const tips = u.tips || [];
+    if (tips.length > 3) errors.push(`journey ${u.id}: at most 3 tips per unit`);
+    tips.forEach((t, i) => {
+      if (!t.about || !t.title || !t.text) errors.push(`journey ${u.id}: tip ${i + 1} needs about, title and text`);
+      else if (!u.scene.some((l) => l.hanzi.includes(t.about)) && !u.phrases.some((p) => p.hanzi.includes(t.about)) && !u.words.includes(t.about)) errors.push(`journey ${u.id}: tip "${t.about}" is not in this unit`);
+      const texts = [t.title, t.text, ...(t.examples || []).map((x) => x.hanzi), ...(t.list || []).map((x) => x.hanzi)];
+      texts.forEach((x) => D.segment(x).forEach((tok) => { if (tok.kind === 'unknown') errors.push(`journey ${u.id} tip "${t.about}": "${tok.hanzi}" is not in the dictionary`); }));
+      (t.examples || []).forEach((x) => { if (!x.hanzi || !x.english) errors.push(`journey ${u.id} tip "${t.about}": example needs hanzi and english`); });
+    });
     if (u.core.length > 4) errors.push(`journey ${u.id}: at most 4 core characters per unit (Wang's lesson size)`);
     [...u.core, ...u.extra].forEach((c) => { if (!taught.has(c)) errors.push(`journey ${u.id}: character ${c} cannot be learned at Master Wang`); });
     new Set([...u.core, ...u.extra]).size === u.core.length + u.extra.length || errors.push(`journey ${u.id}: a character is listed twice`);

@@ -77,6 +77,8 @@ Settings → **Game mode** switches between the open world and a linear **learni
 Inside a unit: **Meet** (a short scene, new words in batches under the line that introduces them, one grammar point) → **Listen** (never scored) → **Say** (build each phrase from tiles) → **Write** (Master Wang teaches the unit's 2–3 *core* characters, tested; plus *extra* characters from the unit, optional) → **Use** (reading, gaps, building, with earlier words mixed in) → **Test** (10 questions, pass at 70%, unlimited retries).
 Nothing is locked: any unit can be opened, and **Test out** skips a unit by passing its test. Content is `data/journey.js`; the validator checks that every scene and phrase only uses words introduced so far and that Level 1 has 20–30 core characters. Logic: `js/game/journey.js`, screens: `js/ui/journey.js`.
 
+**💡 Real-life tips.** Each unit has up to 3 tips (`tips` in `data/journey.js`: `about`, `title`, `text`, `examples` or `list`). The 💡 button appears in the Meet step under the line that introduces the word or phrase, and opens a card — e.g. why 很 (not 是) links an adjective, or what people say instead of 你好吗. Tips never add words to the notebook; the validator limits them to 3 and requires their Chinese to be in the dictionary.
+
 ## Master Wang — learning to write (王师傅)
 
 - **Tutorial** (一, 十), then lessons: Wang offers 8 random unlearned characters (lowest tier first, unlimited reshuffle); pick 4.

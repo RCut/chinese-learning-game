@@ -588,5 +588,15 @@ body.practice-open { overflow: hidden; }
 .jy-bigchar { font-size: 34px; line-height: 1.1; } .jy-charopts { display: grid; grid-template-columns: repeat(2, 1fr); }
 .jy-fb { margin-top: 2px; }
 @media (max-width: 420px) { .jy-unit { flex-wrap: wrap; } .jy-unit-actions { flex-direction: row; flex: 1 1 100%; padding-left: 46px; box-sizing: border-box; } .jy-step b { font-size: 9px; } }
+
+.jy-tip { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.jy-tip-btn { text-align: left; white-space: normal; height: auto; }
+.jy-tip-btn.on { background: #fef3c7; }
+.jy-tip-card { align-self: stretch; display: flex; flex-direction: column; gap: 6px; }
+.jy-tip-ex { display: flex; gap: 8px; align-items: baseline; }
+.jy-tip-ex .mk { color: #15803d; font-weight: 700; }
+.jy-tip-ex.bad .mk { color: #b91c1c; }
+.jy-tip-ex .hz { font-size: 1.15em; margin-right: 6px; }
+.jy-tip-ex small, .jy-tip-ex em { display: block; color: #6b7280; font-style: normal; font-size: .82em; }
 .jy-gloss { display: block; font-size: 11px; font-weight: 600; color: #78716c; margin-top: 1px; }
 .tile-btn.jy-tile { display: inline-flex; flex-direction: column; align-items: center; }

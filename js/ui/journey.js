@@ -57,13 +57,27 @@
     return out;
   };
 
+  // 💡 real-life tips: the button sits under the scene line that introduces what the tip is about
+  const openTips = new Set();
+  const tipLine = (u, t) => { const i = u.scene.findIndex((l) => l.hanzi.includes(t.about)); return i < 0 ? u.scene.length - 1 : i; };
+  const tipKey = (u, t) => `${u.id}:${t.about}`;
+  const tipCard = (u, t) => {
+    const ex = (x) => `<div class="jy-tip-ex ${x.bad ? 'bad' : ''}"><span class="mk">${x.bad ? '✗' : '✓'}</span><span><span class="hz">${UI.signHtml(x.hanzi)}</span><small>${U.esc(D.sentencePinyin(x.hanzi))}</small><em>${U.esc(x.english)}</em></span></div>`;
+    const list = (t.list || []).map((x) => `<div class="jy-tip-ex"><span class="mk">•</span><span><span class="hz">${UI.signHtml(x.hanzi)}</span><em>${U.esc(x.when)} — ${U.esc(x.english)}</em></span></div>`).join('');
+    return `<div class="box amber jy-tip-card"><b>${U.esc(t.title)}</b><div class="box-sm">${UI.signHtml(t.text)}</div>${list}${(t.examples || []).map(ex).join('')}</div>`;
+  };
+  const tipsFor = (u, i) => (u.tips || []).filter((t) => tipLine(u, t) === i).map((t) => {
+    const k = tipKey(u, t), on = openTips.has(k);
+    return `<div class="jy-tip"><button type="button" class="btn btn-ghost btn-sm jy-tip-btn ${on ? 'on' : ''}" data-click="jy-tip" data-arg="${U.esc(k)}">💡 ${U.esc(t.title)}</button>${on ? tipCard(u, t) : ''}</div>`;
+  }).join('');
+
   function meetView(u) {
     const lines = u.scene.slice(0, meetI).map((l, i) => {
       const nw = introduces(u, i);
       const body = l.who === 'npc'
         ? `<div class="box">${UI.sentence(l, { size: 'lg', discover: false })}</div>`
         : `<div class="box sky"><span class="kicker">You say</span>${UI.sentence(l, { size: 'lg', discover: false })}</div>`;
-      return `<div class="jy-line ${l.who}">${body}${nw.length ? `<div class="jy-new"><span class="kicker">New</span><div class="jy-words">${nw.map(wordCard).join('')}</div></div>` : ''}</div>`;
+      return `<div class="jy-line ${l.who}">${body}${nw.length ? `<div class="jy-new"><span class="kicker">New</span><div class="jy-words">${nw.map(wordCard).join('')}</div></div>` : ''}${tipsFor(u, i)}</div>`;
     }).join('');
     const done = meetI >= u.scene.length;
     const g = u.grammar;
@@ -225,6 +239,8 @@
   A['jy-start'] = (s) => { if (!uid) return; step = s; begin(s, s === 'test', false); };
   A['jy-testout'] = (id) => { uid = id; step = 'test'; begin('test', true, true); };
   A['jy-quit'] = () => { run = null; view = 'unit'; render(); };
+  A['jy-tip'] = (k) => { if (openTips.has(k)) openTips.delete(k); else openTips.add(k); render(); };
+  JU.tips = (id) => ((J.unit(id) || {}).tips || []);
   A['jy-more'] = () => { const u = unit(); if (meetI < u.scene.length) meetI++; introduceLine(); render(); revealEnd(); };
   function introduceLine() {
     const u = unit(); if (!u) return;

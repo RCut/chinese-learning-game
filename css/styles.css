@@ -604,3 +604,19 @@ body.practice-open { overflow: hidden; }
 .zi { display: inline-flex; flex-direction: column; align-items: center; vertical-align: bottom; line-height: 1.15; margin: 0 1px; }
 .zi small { font-size: .62em; color: #6b7280; font-weight: 400; }
 .zi .zi-en { font-style: italic; opacity: .85; max-width: 9em; text-align: center; }
+
+/* journey: blurred translations you can peek at, and the short overheard dialogues */
+.jy-veil { transition: filter .15s; }
+.jy-veil:not(.open) { filter: blur(5px); cursor: pointer; user-select: none; -webkit-user-select: none; }
+.jy-gap-en { font-weight: 700; }
+.jy-dl-en { display: block; color: #6b7280; font-size: .9em; }
+.jy-read { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.jy-read .hz { font-size: 2.4em; line-height: 1.2; }
+.jy-dlgs { display: flex; flex-direction: column; gap: 10px; }
+.jy-dlg { display: flex; flex-direction: column; gap: 8px; }
+.jy-dlg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.jy-dline { display: flex; flex-direction: column; gap: 2px; border-left: 3px solid #e5e7eb; padding-left: 10px; }
+.jy-who { font-size: .8em; color: #92400e; font-weight: 600; }
+.jy-who em { font-style: normal; color: #6b7280; font-weight: 400; }
+.jy-who .zi { font-size: 1em; }
+.jy-dl-hz { font-size: 1.25em; }

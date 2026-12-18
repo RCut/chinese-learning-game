@@ -431,6 +431,19 @@ texts.forEach(([where, text]) => {
       checkText(l.hanzi, `scene ${i + 1}`);
     });
     u.phrases.forEach((p, i) => { if (!p.english) errors.push(`journey ${u.id}: phrase ${i + 1} needs english`); checkText(p.hanzi, `phrase ${i + 1}`); });
+    (u.dialogues || []).forEach((d, i) => {
+      const where = `dialogue ${i + 1}`;
+      if (!d.title || !Array.isArray(d.lines) || d.lines.length < 2) errors.push(`journey ${u.id} ${where}: needs a title and at least 2 lines`);
+      (d.lines || []).forEach((l, k) => {
+        if (!(J.speakers || {})[l.who]) errors.push(`journey ${u.id} ${where} line ${k + 1}: speaker "${l.who}" is not in speakers`);
+        if (!l.hanzi || !l.english) errors.push(`journey ${u.id} ${where} line ${k + 1}: needs hanzi and english`);
+        else checkText(l.hanzi, `${where} line ${k + 1}`);
+      });
+      const q = d.question;
+      if (!q || !q.english || !Array.isArray(q.options) || q.options.length < 3 || new Set(q.options).size !== q.options.length) errors.push(`journey ${u.id} ${where}: needs a question with 3+ different options (the first is right)`);
+      else if (hasZh(q.english + q.options.join(''))) errors.push(`journey ${u.id} ${where}: the question and its options must be English only`);
+    });
+    if (u.words.length && (u.dialogues || []).length < 2) errors.push(`journey ${u.id}: needs at least 2 short dialogues`);
     (u.grammar.examples || []).forEach((x, i) => checkText(x.hanzi, `grammar example ${i + 1}`));
     if (u.words.length && u.phrases.length < 3) errors.push(`journey ${u.id}: needs at least 3 phrases to say`);
     u.words.forEach((w) => { if (![...used].some((x) => x === w || (x.includes(w) && x.length > w.length))) warn.push(`journey ${u.id}: new word ${w} is never used in the scene or phrases`); });
@@ -438,7 +451,7 @@ texts.forEach(([where, text]) => {
     if (tips.length > 3) errors.push(`journey ${u.id}: at most 3 tips per unit`);
     tips.forEach((t, i) => {
       if (!t.about || !t.title || !t.text) errors.push(`journey ${u.id}: tip ${i + 1} needs about, title and text`);
-      else if (!u.scene.some((l) => l.hanzi.includes(t.about)) && !u.phrases.some((p) => p.hanzi.includes(t.about)) && !u.words.includes(t.about)) errors.push(`journey ${u.id}: tip "${t.about}" is not in this unit`);
+      else if (!u.scene.some((l) => l.hanzi.includes(t.about)) && !u.phrases.some((p) => p.hanzi.includes(t.about)) && !(u.dialogues || []).some((d) => d.lines.some((l) => l.hanzi.includes(t.about)))) errors.push(`journey ${u.id}: tip "${t.about}" is not in this unit`);
       const texts = [t.title, t.text, ...(t.examples || []).map((x) => x.hanzi), ...(t.list || []).map((x) => x.hanzi)];
       texts.forEach((x) => D.segment(x).forEach((tok) => { if (tok.kind === 'unknown') errors.push(`journey ${u.id} tip "${t.about}": "${tok.hanzi}" is not in the dictionary`); }));
       (t.examples || []).forEach((x) => { if (!x.hanzi || !x.english) errors.push(`journey ${u.id} tip "${t.about}": example needs hanzi and english`); });

@@ -1,4 +1,4 @@
-/* VOCABULARY — everyday words that the learning journey's 💡 tips mention (real-life alternatives and fixed expressions). Same format as data/dictionary.js. */
+/* VOCABULARY — everyday words that the learning journey's 💡 tips mention (real-life alternatives and fixed expressions), and the names in its dialogues. Same format as data/dictionary.js. */
 (function (MSC) {
   const w = (hanzi, pinyin, pinyinNum, english, pos, category, extra) => Object.assign({ hanzi, pinyin, pinyinNum, english, pos, category }, extra || {});
   MSC.data.dictionary.push(
@@ -11,7 +11,9 @@
     w('晚安', 'wǎn\'ān', 'wan3 an1', 'good night', 'phrase', 'Everyday Phrases'),
     w('汤', 'tāng', 'tang1', 'soup', 'noun', 'Food & Drink'),
     w('帅', 'shuài', 'shuai4', 'handsome', 'adj', 'Time & Adjectives'),
-    w('热水', 'rèshuǐ', 're4 shui3', 'hot water', 'noun', 'Food & Drink')
+    w('热水', 'rèshuǐ', 're4 shui3', 'hot water', 'noun', 'Food & Drink'),
+    w('小李', 'Xiǎo Lǐ', 'xiao3 li3', 'Xiao Li (a name)', 'name', 'Pronouns & People'),
+    w('小王', 'Xiǎo Wáng', 'xiao3 wang2', 'Xiao Wang (a name)', 'name', 'Pronouns & People')
   );
   Object.assign(MSC.data.characters, {
     '嗨': { meaning: 'hi (a borrowed sound)', parts: '口 mouth + 亥 (sound)' },

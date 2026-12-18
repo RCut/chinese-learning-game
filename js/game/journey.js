@@ -3,12 +3,14 @@
  *   · progress per unit lives in S.journey.units[id] = { steps: {meet, listen, say, write, use}, passed, best, tries, skipped }
  *   · the exercises are built here (js/ui/journey.js shows them); a test is passed at 70%
  *   · everything the player learns goes into the same vocabulary / mastery store as the open world
- * Question types: listen · phrase-listen (never score) · read · gap · build · char (score as recognition / production uses)
+ * Question types: listen · phrase-listen · dialogue (never score words) · read · gap · build · char (score as recognition / production uses)
+ * Every exercise stays inside the unit: its words, its scene, phrases and dialogues. Older words only come up where the unit's own sentences use them.
  */
 (function (MSC) {
   const U = MSC.util, D = MSC.dict, S = MSC.state, M = MSC.mastery, PH = MSC.phrases, WR = MSC.writing;
   const DATA = MSC.data.journey;
   const J = (MSC.journey = {});
+  J.speakers = DATA.speakers || {};
   S.journey = S.journey || { units: {} };
   J.STEPS = ['meet', 'listen', 'say', 'write', 'use', 'test'];
   J.PASS = 0.7;
@@ -40,11 +42,16 @@
     for (const x of DATA.units) { if (J.ready(x)) out.push(...x.words); if (x.id === u.id) break; }
     return [...new Set(out)];
   };
-  J.earlierPhrases = (u) => {
-    const out = [];
-    for (const x of DATA.units) { if (x.id === u.id) break; if (J.ready(x)) out.push(...x.phrases); }
+  /** every Chinese sentence of the unit: phrases, scene lines and dialogue lines ({ hanzi, english }), without repeats */
+  J.sentences = (u) => {
+    const seen = new Set(), out = [];
+    [...u.phrases, ...u.scene, ...(u.dialogues || []).flatMap((d) => d.lines)].forEach((l) => { if (!seen.has(l.hanzi)) { seen.add(l.hanzi); out.push({ hanzi: l.hanzi, english: l.english }); } });
     return out;
   };
+  /** the words the unit's sentences use (new and older ones) */
+  J.unitWords = (u) => [...new Set(J.sentences(u).flatMap((l) => wordsOf(l.hanzi)).filter((w) => D.get(w)))];
+  /** older words that this unit uses naturally — the only review a unit does */
+  J.reviewWords = (u) => J.unitWords(u).filter((w) => !u.words.includes(w) && J.known(u).includes(w) && !(DATA.names || []).includes(w));
   const norm = (t) => String(t || '').replace(/[^\u3400-\u9fff]/g, '');
   const exactPhrase = (hanzi) => PH.find(hanzi).find((x) => x.norm === norm(hanzi)) || null;
   const short = (w) => ((D.get(w) || {}).english || '').split(/[\/;(]/)[0].trim();
@@ -74,9 +81,12 @@
     const rest = cands.filter((h) => !same.includes(h));
     return same.concat(rest).slice(0, n);
   };
+  /** distractors: the unit's own words first, then the words its sentences use, then the nearest earlier units */
   const poolFor = (u) => {
-    const known = J.known(u);
-    return known.length >= 8 ? known : known.concat(U.shuffle(D.hskWords(1).filter((w) => !known.includes(w))).slice(0, 8 - known.length));
+    const out = [...u.words, ...J.unitWords(u)];
+    const earlier = DATA.units.slice(0, DATA.units.indexOf(u)).filter(J.ready).reverse();
+    for (const x of earlier) { if (new Set(out).size >= 12) break; out.push(...x.words); }
+    return [...new Set(out)].filter((w) => !(DATA.names || []).includes(w));
   };
 
   const Q = {
@@ -94,11 +104,12 @@
       const labels = U.shuffle([short(word), ...optionsFor(word, pool).map(short)]);
       return { type: 'read', key: word, hanzi: word, prompt: 'What does it mean?', options: labels, answer: labels.indexOf(short(word)), scored: true, words: [word], reveal: { hanzi: word, english: short(word) } };
     },
-    gap(p, pool, known) {
+    gap(p, pool, known, prefer = []) {
       const toks = D.segment(p.hanzi);
-      const cands = toks.filter((t) => t.kind === 'word' && known.includes(t.hanzi) && D.get(t.hanzi) && t.hanzi.length <= 3);
+      const cands = toks.filter((t) => t.kind === 'word' && known.includes(t.hanzi) && D.get(t.hanzi) && t.hanzi.length <= 3 && !(DATA.names || []).includes(t.hanzi));
       if (!cands.length) return null;
-      const blank = U.pick(cands).hanzi;
+      const fav = cands.filter((t) => prefer.includes(t.hanzi));
+      const blank = U.pick(fav.length ? fav : cands).hanzi;
       const opts = U.shuffle([blank, ...optionsFor(blank, pool)]);
       return { type: 'gap', key: p.hanzi, phrase: p, blank, tokens: toks.map((t) => (t.kind === 'text' ? t.text : t.kind === 'word' ? (t.hanzi === blank ? null : t.hanzi) : t.hanzi || '')), prompt: 'Which word fits?', options: opts, answer: opts.indexOf(blank), scored: true, words: [blank], reveal: { hanzi: p.hanzi, english: p.english } };
     },
@@ -107,6 +118,12 @@
       if (!target.length) return null;
       const extra = U.shuffle(pool.filter((h) => !target.includes(h) && D.get(h) && h.length <= 3)).slice(0, 2);
       return { type: 'build', key: p.hanzi, phrase: p, target, tiles: U.shuffle([...target, ...extra]), prompt: 'Build it in Chinese', scored: true, words: target, reveal: { hanzi: p.hanzi, english: p.english } };
+    },
+    /** an overheard dialogue: listen (or read), then answer a question about it in English */
+    dialogue(d) {
+      const right = d.question.options[0];
+      const options = U.shuffle(d.question.options.slice());
+      return { type: 'dialogue', key: d.title, dialogue: d, say: d.lines.map((l) => l.hanzi).join(' '), prompt: d.question.english, options, answer: options.indexOf(right), scored: false, reveal: { hanzi: d.lines.map((l) => l.hanzi).join(''), english: right } };
     },
     char(c, u) {
       const info = WR.info(c);
@@ -120,7 +137,7 @@
     },
   };
 
-  const allPhrases = (u) => u.phrases.concat(J.earlierPhrases(u));
+  const allPhrases = (u) => u.phrases.concat(u.scene.filter((l) => !u.phrases.some((p) => p.hanzi === l.hanzi)).map((l) => ({ hanzi: l.hanzi, english: l.english })));
   const take = (arr, n) => U.shuffle(arr.slice()).slice(0, n);
   const compact = (a) => a.filter(Boolean);
 
@@ -128,42 +145,42 @@
   J.listenQuestions = (u) => {
     const pool = poolFor(u), all = allPhrases(u);
     const words = take(u.words.filter((w) => D.syllables(w)), 8);
-    return U.shuffle([...words.map((w) => Q.listen(w, pool)), ...take(u.phrases, 3).map((p) => Q.phraseListen(p, all.length >= 3 ? all : all.concat(u.phrases)))]);
+    const dlg = take(u.dialogues || [], 1).map((d) => Q.dialogue(d));
+    return [...U.shuffle([...words.map((w) => Q.listen(w, pool)), ...take(u.phrases, 3).map((p) => Q.phraseListen(p, all))]), ...dlg];
   };
   /** Say step: build each phrase of the unit from word tiles */
   J.sayQuestions = (u) => {
     const pool = poolFor(u);
     return compact(u.phrases.map((p) => Q.build(p, pool)));
   };
-  /** Use step: a mix of reading, gaps and building — new words with some from earlier units */
+  const mineOf = (u) => (u.words.length ? u.words : J.unitWords(u));
+  /** Use step: reading, gaps, building and a dialogue — all from this unit's situation (older words only as its sentences use them) */
   J.useQuestions = (u) => {
-    const pool = poolFor(u), known = J.known(u), all = allPhrases(u);
-    const newWords = u.words.length ? u.words : known;
-    const older = known.filter((w) => !u.words.includes(w));
+    const pool = poolFor(u), known = J.known(u), all = allPhrases(u), sents = J.sentences(u), mine = mineOf(u);
     const qs = [
-      ...take(newWords, 3).map((w) => Q.read(w, pool)),
-      ...compact(take(older, 1).map((w) => Q.read(w, pool))),
-      ...compact(take(all, 3).map((p) => Q.gap(p, pool, known))),
-      ...compact(take(all, 2).map((p) => Q.build(p, pool))),
-      ...take(all, 1).map((p) => Q.phraseListen(p, all.concat(u.phrases))),
+      ...take(mine, 3).map((w) => Q.read(w, pool)),
+      ...compact(take(J.reviewWords(u), 1).map((w) => Q.read(w, pool))),
+      ...compact(take(sents, 3).map((p) => Q.gap(p, pool, known, mine))),
+      ...compact(take(u.phrases, 2).map((p) => Q.build(p, pool))),
+      ...take(all, 1).map((p) => Q.phraseListen(p, all)),
+      ...take(u.dialogues || [], 1).map((d) => Q.dialogue(d)),
     ];
     return U.shuffle(qs);
   };
   /** The unit test: 10 questions across hearing, reading, building and the unit's characters */
   J.testQuestions = (u) => {
-    const pool = poolFor(u), known = J.known(u), all = allPhrases(u);
-    const mine = u.words.length ? u.words : known;
+    const pool = poolFor(u), known = J.known(u), all = allPhrases(u), sents = J.sentences(u), mine = mineOf(u);
     const qs = [
-      ...take(mine.filter((w) => D.syllables(w)), 2).map((w) => Q.listen(w, pool)),
-      ...take(u.phrases.length ? u.phrases : all, 1).map((p) => Q.phraseListen(p, all)),
-      ...take(mine, 2).map((w) => Q.read(w, pool)),
-      ...compact(take(all, 3).map((p) => Q.gap(p, pool, known))),
-      ...compact(take(u.phrases.length ? u.phrases : all, 2).map((p) => Q.build(p, pool))),
+      ...compact(take(u.core, 1).map((c) => Q.char(c, u))),
+      ...take(u.dialogues || [], 1).map((d) => Q.dialogue(d)),
+      ...take(mine.filter((w) => D.syllables(w)), 1).map((w) => Q.listen(w, pool)),
+      ...take(u.phrases, 1).map((p) => Q.phraseListen(p, all)),
+      ...compact(take(u.phrases, 2).map((p) => Q.build(p, pool))),
+      ...compact(take(sents, 2).map((p) => Q.gap(p, pool, known, mine))),
     ];
-    const chars = take(u.core.length ? u.core : [], 1).map((c) => Q.char(c, u));
-    qs.push(...compact(chars));
-    while (qs.length < J.TEST_SIZE) { const x = Q.read(U.pick(known), pool); if (x) qs.push(x); }
-    return U.shuffle(qs).slice(0, J.TEST_SIZE);
+    const reads = U.shuffle(mine.slice());
+    while (qs.length < J.TEST_SIZE && reads.length) qs.push(Q.read(reads.pop(), pool));
+    return U.shuffle(qs.slice(0, J.TEST_SIZE));
   };
   J.questions = (u, step) => ({ listen: J.listenQuestions, say: J.sayQuestions, use: J.useQuestions, test: J.testQuestions }[step] || (() => []))(u);
 
@@ -174,7 +191,7 @@
       const quality = M.quality({ mistakes, hint, tiles: q.type === 'build', recognition: q.type !== 'build' });
       M.record(q.words, quality, PLACE);
       if (q.type === 'build' && q.phrase) { const p = exactPhrase(q.phrase.hanzi); if (p) { if (!PH.has(p.id)) PH.add(p.id); M.record([p.key], quality, PLACE); } }
-    } else if (q.key && D.get(q.key)) M.seen(q.key);
+    } else if (q.type !== 'dialogue' && q.key && D.get(q.key)) M.seen(q.key);
   };
   /** introduce everything a passed or skipped unit teaches */
   J.introduce = (u) => {

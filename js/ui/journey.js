@@ -59,7 +59,13 @@
 
   // 💡 real-life tips: the button sits under the scene line that introduces what the tip is about
   const openTips = new Set();
-  const tipLine = (u, t) => { const i = u.scene.findIndex((l) => l.hanzi.includes(t.about)); return i < 0 ? u.scene.length - 1 : i; };
+  /** where a tip's 💡 goes: 'i' = scene line i, 'd:k' = dialogue d line k (when the scene never says it), else the last scene line */
+  const tipLine = (u, t) => {
+    const i = u.scene.findIndex((l) => l.hanzi.includes(t.about));
+    if (i >= 0) return i;
+    for (const [d, dl] of (u.dialogues || []).entries()) { const k = dl.lines.findIndex((l) => l.hanzi.includes(t.about)); if (k >= 0) return `${d}:${k}`; }
+    return u.scene.length - 1;
+  };
   const tipKey = (u, t) => `${u.id}:${t.about}`;
   const tipCard = (u, t) => {
     const ex = (x) => `<div class="jy-tip-ex ${x.bad ? 'bad' : ''}"><span class="mk">${x.bad ? '✗' : '✓'}</span><span><span class="hz">${UI.signHtml(x.hanzi)}</span><small>${U.esc(D.sentencePinyin(x.hanzi))}</small><em>${U.esc(x.english)}</em></span></div>`;
@@ -70,6 +76,13 @@
     const k = tipKey(u, t), on = openTips.has(k);
     return `<div class="jy-tip"><button type="button" class="btn btn-ghost btn-sm jy-tip-btn ${on ? 'on' : ''}" data-click="jy-tip" data-arg="${U.esc(k)}">💡 ${UI.zhInline(t.title)}</button>${on ? tipCard(u, t) : ''}</div>`;
   }).join('');
+
+  /** a short overheard conversation: tap ▶ to hear it all; translations stay blurred until tapped */
+  const speaker = (who) => `<span class="jy-who"><b class="hz">${U.esc(who)}</b> ${U.esc(D.sentencePinyin(who))} <em>· ${U.esc((J.speakers || {})[who] || '')}</em></span>`;
+  function dialogueCard(u, d, di) {
+    const lines = d.lines.map((l, k) => `<div class="jy-dline">${speaker(l.who)}${UI.sentence(l, { size: 'md', discover: false })}${tipsFor(u, `${di}:${k}`)}</div>`).join('');
+    return `<div class="box jy-dlg"><div class="jy-dlg-head"><b>${U.esc(d.title)}</b><button type="button" class="btn btn-ghost btn-sm" data-click="jy-dlg-play" data-arg="${di}">▶ Play</button></div>${lines}</div>`;
+  }
 
   function meetView(u) {
     const lines = u.scene.slice(0, meetI).map((l, i) => {
@@ -82,16 +95,17 @@
     const done = meetI >= u.scene.length;
     const g = u.grammar;
     const grammar = done ? `<div class="box amber jy-grammar"><div class="kicker" style="color:#92400e">Grammar</div><b>${UI.zhInline(g.title)}</b><div class="box-sm">${UI.zhInline(g.text)}</div>${(g.examples || []).map((x) => UI.sentence(x, { size: 'md', discover: false })).join('')}</div>` : '';
-    return `${lines}${grammar}<div class="actions">${done ? nextStepBtn(u, 'meet') : `<button type="button" class="btn btn-primary grow" data-click="jy-more">${meetI === 1 ? 'Next →' : 'Next →'}</button>`}</div>`;
+    const dlgs = done && (u.dialogues || []).length ? `<div class="jy-dlgs"><div class="kicker">Overheard · the same words, somewhere else</div>${u.dialogues.map((d, di) => dialogueCard(u, d, di)).join('')}</div>` : '';
+    return `${lines}${grammar}${dlgs}<div class="actions">${done ? nextStepBtn(u, 'meet') : `<button type="button" class="btn btn-primary grow" data-click="jy-more">${meetI === 1 ? 'Next →' : 'Next →'}</button>`}</div>`;
   }
 
   const intro = (u, s) => {
     const done = J.stepDone(u.id, s);
     const texts = {
-      listen: ['🎧 Listen', `Hear ${Math.min(8, u.words.length)} words and a few phrases, and pick what they mean. Nothing here counts against you.`],
+      listen: ['🎧 Listen', `Hear ${Math.min(8, u.words.length)} words, a few phrases and a short conversation, and pick what they mean. Nothing here counts against you.`],
       say: ['🗣️ Say it', `Build each of the ${u.phrases.length} phrases from word tiles. Use 💡 if you get stuck — you are practising, not being tested.`],
-      use: ['🔁 Use it', 'A short mix: read, fill the gap, build — with words from earlier units mixed in.'],
-      test: ['📝 Unit test', `${J.TEST_SIZE} questions: hearing, reading, building${u.core.length ? ' and your new characters' : ''}. Pass at ${Math.round(J.PASS * 100)}% to finish the unit. You can retry as often as you like.`],
+      use: ['🔁 Use it', 'A short mix from this situation: read, fill the gap, build, and follow a short conversation. Translations are blurred — tap 👀 Peek if you need them.'],
+      test: ['📝 Unit test', `${J.TEST_SIZE} questions: hearing, reading, building, a short conversation${u.core.length ? ' and your new characters' : ''}. Translations are blurred; a peek costs half a point. Pass at ${Math.round(J.PASS * 100)}%. You can retry as often as you like.`],
     }[s];
     const st = J.state(u.id);
     return `<div class="box"><div class="box-title">${texts[0]}</div><div class="box-sm">${U.esc(texts[1])}</div>${s === 'test' && st.best ? `<div class="sub" style="margin-top:6px">Your best so far: ${st.best}%</div>` : ''}</div>
@@ -123,35 +137,46 @@
   const cur = () => run && run.qs[run.i];
   const label = (h) => UI.wordLabel(h, true);
   /** a word with its meaning underneath: in the journey you must always be able to connect a Chinese word to its translation */
-  const glossed = (h) => `${UI.wordLabel(h, true)}<small class="jy-gloss">${U.esc(J.short(h))}</small>`;
+  const glossed = (h, open) => `${UI.wordLabel(h, true)}<small class="jy-gloss jy-veil ${open ? 'open' : ''}">${U.esc(J.short(h))}</small>`;
+  /** a translation that stays blurred until you peek (tap it, or 👀 Peek) */
+  const veil = (text, open, cls = '') => `<span class="jy-veil ${cls} ${open ? 'open' : ''}" ${open ? '' : 'data-click="jy-peek"'} title="Tap to peek">${U.esc(text)}</span>`;
+  const hasVeil = (q) => ['gap', 'build', 'dialogue'].includes(q.type);
   function qBody(q, st) {
-    const fb = st.done ? `<div class="box ${st.ok ? 'green' : 'amber'} jy-fb"><b>${st.ok ? '✓ Right!' : (run.exam ? 'Not this time' : '✓ Got it')}</b><div style="margin-top:4px">${UI.sentence({ hanzi: q.reveal.hanzi, english: q.reveal.english }, { size: 'md', plain: true, discover: false })}</div></div>` : (st.msg ? `<div class="pr-msg">${U.esc(st.msg)}</div>` : '');
+    const open = st.peeked || st.done;
+    const fb = st.done ? `<div class="box ${st.ok ? 'green' : 'amber'} jy-fb"><b>${st.ok ? '✓ Right!' : (run.exam ? 'Not this time' : '✓ Got it')}</b>${st.ok && st.peeked ? `<span class="sub"> · 👀 peeked${run.exam ? ' — half a point' : ''}</span>` : ''}<div style="margin-top:4px">${UI.sentence({ hanzi: q.reveal.hanzi, english: q.reveal.english }, { size: 'md', plain: true, discover: false })}</div></div>` : (st.msg ? `<div class="pr-msg">${U.esc(st.msg)}</div>` : '');
     let prompt = '', area = '';
     const opt = (html, i, extraCls = '') => `<button type="button" class="popt ${extraCls} ${st.done && i === q.answer ? 'ok' : ''} ${st.wrong.includes(i) || (st.done && !st.ok && st.picked === i) ? 'bad' : ''}" data-click="jy-pick" data-arg="${i}" ${st.done || st.wrong.includes(i) ? 'disabled' : ''}>${html}</button>`;
     if (q.type === 'listen' || q.type === 'phrase-listen') {
       prompt = `<div class="pq">🎧 ${U.esc(q.prompt)}</div><div class="row" style="gap:8px;justify-content:center"><button type="button" class="btn btn-ghost" data-click="jy-play">🔁 Again</button><button type="button" class="btn btn-ghost" data-click="jy-play" data-arg="slow">🐢 Slowly</button></div>`;
       area = `<div class="popts">${q.options.map((o, i) => opt(U.esc(o), i)).join('')}</div>`;
+    } else if (q.type === 'dialogue') {
+      const d = q.dialogue;
+      const lines = d.lines.map((l) => `<div class="jy-dline">${speaker(l.who)}<div class="hz jy-dl-hz">${U.esc(l.hanzi)}</div><div class="sub">${U.esc(D.sentencePinyin(l.hanzi))}</div>${veil(l.english, open, 'jy-dl-en')}</div>`).join('');
+      prompt = `<div class="pq">🎧 ${U.esc(d.title)}</div><div style="text-align:center"><button type="button" class="btn btn-ghost btn-sm" data-click="jy-play">▶ Play the conversation</button></div><div class="box jy-dlg">${lines}</div><div class="pq">${U.esc(q.prompt)}</div>`;
+      area = `<div class="popts">${q.options.map((o, i) => opt(U.esc(o), i)).join('')}</div>`;
     } else if (q.type === 'read') {
-      prompt = `<div class="pq">${U.esc(q.prompt)}</div><div style="text-align:center">${UI.sentence({ hanzi: q.hanzi, english: '' }, { size: 'lg', translation: false, discover: false })}</div>`;
+      // hanzi and pinyin only — no hold-for-meaning here, that would give the answer away
+      prompt = `<div class="pq">${U.esc(q.prompt)}</div><div class="jy-read"><div class="hz">${U.esc(q.hanzi)}</div><div class="sub">${U.esc(D.sentencePinyin(q.hanzi))}</div><button type="button" class="say-btn" data-say="${U.esc(q.hanzi)}" aria-label="Hear it">🔊</button></div>`;
       area = `<div class="popts">${q.options.map((o, i) => opt(U.esc(o), i)).join('')}</div>`;
     } else if (q.type === 'gap') {
       const gap = q.tokens.map((t) => (t === null ? '<span class="jy-blank">＿＿</span>' : U.esc(t))).join('');
       const py = D.segment(q.phrase.hanzi).map((t) => (t.kind === 'text' ? t.text.trim() : t.hanzi === q.blank ? '＿＿' : D.tokenPinyin(t))).filter(Boolean).join(' ');
-      prompt = `<div class="pq">${U.esc(q.prompt)}</div><div class="pgap hz">${gap}</div><div class="sub" style="text-align:center">${U.esc(py)}</div><div class="sub" style="text-align:center"><b>${U.esc(q.phrase.english)}</b></div>`;
-      area = `<div class="popts">${q.options.map((o, i) => opt(glossed(o), i)).join('')}</div>`;
+      prompt = `<div class="pq">${U.esc(q.prompt)}</div><div class="pgap hz">${gap}</div><div class="sub" style="text-align:center">${U.esc(py)}</div><div class="sub" style="text-align:center">${veil(q.phrase.english, open, 'jy-gap-en')}</div>`;
+      area = `<div class="popts">${q.options.map((o, i) => opt(glossed(o, open), i)).join('')}</div>`;
     } else if (q.type === 'char') {
       prompt = `<div class="pq">${U.esc(q.prompt)}</div>`;
       area = `<div class="popts jy-charopts">${q.options.map((o, i) => opt(`<span class="hz jy-bigchar">${U.esc(o)}</span>`, i)).join('')}</div>`;
     } else if (q.type === 'build') {
       const used = new Set(st.tray);
       const tray = st.tray.length ? st.tray.map((ti, k) => `<button type="button" class="tile-btn picked" data-click="jy-untile" data-arg="${k}">${label(q.tiles[ti])}</button>`).join('') : '<span class="tray-empty">Tap the tiles in order…</span>';
-      const bank = q.tiles.map((t, i) => `<button type="button" class="tile-btn jy-tile ${used.has(i) ? 'used' : ''}" data-click="jy-tile" data-arg="${i}" ${st.done ? 'disabled' : ''}>${glossed(t)}</button>`).join('');
+      const bank = q.tiles.map((t, i) => `<button type="button" class="tile-btn jy-tile ${used.has(i) ? 'used' : ''}" data-click="jy-tile" data-arg="${i}" ${st.done ? 'disabled' : ''}>${glossed(t, open)}</button>`).join('');
       const hint = st.hint ? `<div class="box sky box-sm">💡 ${st.hint >= 2 ? `Pinyin: <b>${U.esc(D.sentencePinyin(q.phrase.hanzi))}</b>` : `It starts with <b class="hz">${U.esc(q.target[0])}</b>`}</div>` : '';
       prompt = `<div class="pq">Say it in Chinese: <b>“${U.esc(q.phrase.english)}”</b></div><div style="text-align:center"><button type="button" class="btn btn-ghost btn-sm" data-click="jy-play">🔊 Hear it</button></div>`;
       area = `<div class="tray">${tray}</div><div class="bank">${bank}</div>${hint}`;
     }
     const check = q.type === 'build' && !st.done;
-    const hintBtn = q.type === 'build' && !st.done && !run.exam ? `<button type="button" class="btn btn-hint ${st.hint >= 2 ? 'invisible' : ''}" data-click="jy-hint">${st.hint ? '💡 More' : '💡 Hint'}</button>` : '';
+    const hintBtn = (q.type === 'build' && !st.done && !run.exam ? `<button type="button" class="btn btn-hint ${st.hint >= 2 ? 'invisible' : ''}" data-click="jy-hint">${st.hint ? '💡 More' : '💡 Hint'}</button>` : '')
+      + (hasVeil(q) && !st.done && !st.peeked ? `<button type="button" class="btn btn-ghost jy-peek-btn" data-click="jy-peek" title="Show the translations${run.exam ? ' (a right answer then counts half)' : ''}">👀 Peek</button>` : '');
     return `<div class="pr-body">${prompt}${area}</div>${fb}
       <div class="actions">${hintBtn}${st.done ? `<button type="button" class="btn btn-primary grow" data-click="jy-next">${run.i === run.qs.length - 1 ? (run.exam ? 'See my result →' : 'Finish →') : 'Next →'}</button>` : check ? '<button type="button" class="btn btn-primary grow" data-click="jy-check">Check</button>' : '<span class="grow"></span>'}</div>`;
   }
@@ -160,7 +185,7 @@
     const dotsHtml = run.qs.map((x, i) => `<span class="w-slot ${i < run.i ? 'done' : i === run.i ? 'cur' : ''}"></span>`).join('');
     return `<div class="jy stack"><div class="pr-head jy-run-head"><b>${run.exam ? '📝 Test' : `${STEP_LABEL[run.step][0]} ${STEP_LABEL[run.step][1]}`} · ${U.esc(u.title)}</b><div class="w-slots">${dotsHtml}</div><button type="button" class="w-x" data-click="jy-quit" aria-label="Leave">✕</button></div>${qBody(q, run.st)}</div>`;
   }
-  const newState = () => ({ done: false, ok: false, picked: -1, wrong: [], tray: [], hint: 0, mistakes: 0, msg: '' });
+  const newState = () => ({ done: false, ok: false, picked: -1, wrong: [], tray: [], hint: 0, mistakes: 0, msg: '', peeked: false });
   function begin(s, exam, skipped) {
     const u = unit();
     const qs = J.questions(u, s);
@@ -174,8 +199,12 @@
   function answer(ok) {
     const q = cur(), st = run.st;
     st.done = true; st.ok = ok;
-    if (ok && st.mistakes === 0 && st.hint === 0) run.correct++; else run.missed.push(q);
-    J.record(q, { mistakes: ok ? st.mistakes : st.mistakes + 1, hint: ok ? st.hint : 3 });
+    // right first time = 1 point; with a peek: half a point in the test, and not "first time" in practice
+    const clean = ok && st.mistakes === 0 && st.hint === 0;
+    const pts = clean ? (st.peeked ? (run.exam ? 0.5 : 0) : 1) : 0;
+    run.correct += pts;
+    if (pts < 1) run.missed.push(q);
+    J.record(q, { mistakes: ok ? st.mistakes : st.mistakes + 1, hint: ok ? Math.max(st.hint, st.peeked ? 1 : 0) : 3 });
     if (q.reveal && (ok || run.exam)) say(q.reveal.hanzi);
     render();
   }
@@ -194,6 +223,7 @@
     run = null; view = 'result'; render(); top();
   }
 
+  const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
   function resultView() {
     const u = unit(), r = last;
     if (r.exam) {
@@ -201,7 +231,7 @@
       const miss = r.missed.map((q) => `<div class="jy-miss">${UI.sentence({ hanzi: q.reveal.hanzi, english: q.reveal.english }, { size: 'sm', plain: true, discover: false })}</div>`).join('');
       return `<div class="jy stack">${header(u)}
         <div class="box ${r.res.passed ? 'green' : 'amber'}"><div class="box-title">${r.res.passed ? (r.skipped ? '✓ You tested out of this unit!' : '🎉 Unit passed!') : 'Not quite yet'}</div>
-          <div class="jy-score">${r.res.pct}%</div><div class="box-sm">${r.correct} of ${r.total} right first time · pass mark ${Math.round(J.PASS * 100)}%${r.res.first ? ' · +XP' : ''}</div></div>
+          <div class="jy-score">${r.res.pct}%</div><div class="box-sm">${fmt(r.correct)} of ${r.total} right first time · pass mark ${Math.round(J.PASS * 100)}%${r.res.first ? ' · +XP' : ''}</div></div>
         ${r.missed.length ? `<div class="box"><div class="box-title">Worth another look</div>${miss}</div>` : ''}
         <div class="actions">${r.res.passed
           ? (nextUnit ? `<button type="button" class="btn btn-primary grow" data-click="jy-open" data-arg="${nextUnit.id}">Next unit: ${U.esc(nextUnit.title)} →</button>` : '<button type="button" class="btn btn-primary grow" data-click="jy-path">Back to the path →</button>')
@@ -210,7 +240,7 @@
     }
     const nx = J.STEPS[J.STEPS.indexOf(r.step) + 1];
     return `<div class="jy stack">${header(u)}
-      <div class="box green"><div class="box-title">✓ ${STEP_LABEL[r.step][1]} complete</div><div class="box-sm">${r.correct} of ${r.total} right first time. ${r.step === 'say' ? 'The phrases are in your phrase book now.' : 'Your word scores are updated.'}</div></div>
+      <div class="box green"><div class="box-title">✓ ${STEP_LABEL[r.step][1]} complete</div><div class="box-sm">${fmt(r.correct)} of ${r.total} right first time. ${r.step === 'say' ? 'The phrases are in your phrase book now.' : 'Your word scores are updated.'}</div></div>
       <div class="actions"><button type="button" class="btn btn-ghost" data-click="jy-start" data-arg="${r.step}">↺ Again</button>${nx ? `<button type="button" class="btn btn-primary grow" data-click="jy-step" data-arg="${nx}">Continue to ${STEP_LABEL[nx][1]} →</button>` : ''}</div></div>`;
   }
 
@@ -224,7 +254,7 @@
   JU.current = () => cur();
   /** show one question on its own (used by the tests) */
   JU.preview = (id, q) => { uid = id; run = { step: 'use', qs: [q], i: 0, st: newState(), exam: false, skipped: false, correct: 0, missed: [] }; view = 'run'; render(); };
-  JU.state = () => ({ view, uid, step, running: !!run });
+  JU.state = () => ({ view, uid, step, running: !!run, exam: !!(run && run.exam), correct: run ? run.correct : 0 });
 
   const A = MSC.actions;
   A['jy-open'] = (id) => {
@@ -265,6 +295,8 @@
   };
   A['jy-tile'] = (i) => { const q = cur(); if (!q || run.st.done) return; i = Number(i); if (!run.st.tray.includes(i)) run.st.tray.push(i); render(); };
   A['jy-untile'] = (k) => { const q = cur(); if (!q || run.st.done) return; run.st.tray.splice(Number(k), 1); render(); };
+  A['jy-peek'] = () => { const q = cur(); if (!q || run.st.done || run.st.peeked) return; run.st.peeked = true; render(); };
+  A['jy-dlg-play'] = (di) => { const u = unit(), d = u && (u.dialogues || [])[Number(di)]; if (d) say(d.lines.map((l) => l.hanzi).join(' ')); };
   A['jy-hint'] = () => { const q = cur(); if (!q || run.st.done || run.exam) return; run.st.hint = Math.min(2, run.st.hint + 1); render(); };
   A['jy-check'] = () => {
     const q = cur(); if (!q || run.st.done) return;

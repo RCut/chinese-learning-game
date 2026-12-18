@@ -65,7 +65,7 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   await p.click('[data-click="jy-step"][data-arg="say"]'); await p.click('[data-click="jy-start"]'); await p.waitForTimeout(200);
   ok('Say builds phrases from word tiles', !!(await p.$('.tile-btn')));
   await solve(p, 1);
-  ok('…and the phrases are in the phrase book afterwards', await p.evaluate(() => MSC.phrases.has(MSC.phrases.find('你好吗？')[0].id) && MSC.journey.stepDone('l1u1', 'say')));
+  ok('…and the phrases are in the phrase book afterwards', await p.evaluate(() => MSC.journey.unit('l1u1').phrases.every((x) => { const f = MSC.phrases.find(x.hanzi)[0]; return f && MSC.phrases.has(f.id); }) && MSC.journey.stepDone('l1u1', 'say')));
   ok('…and the words gained a first mastery score', await p.evaluate(() => MSC.mastery.score('你好') > 0 || MSC.mastery.score('好') > 0));
 
   await p.evaluate(() => { const u = MSC.journey.unit('l1u1'); MSC.journeyUI.preview('l1u1', MSC.journey.questions(u, 'use').find((q) => q.type === 'gap')); });
@@ -135,12 +135,61 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   ok('the tip buttons show under the whole scene', await m.evaluate(() => document.querySelectorAll('.jy-tip-btn').length === 3));
   ok('tips start closed', await m.evaluate(() => !document.querySelector('.jy-tip-card')));
   await m.click('.jy-tip-btn'); await m.waitForTimeout(100);
-  ok('tapping a tip opens its card with examples', await m.evaluate(() => { const c = document.querySelector('.jy-tip-card'); return !!c && /你好/.test(c.textContent); }));
+  ok('tapping a tip opens its card with examples', await m.evaluate(() => { const c = document.querySelector('.jy-tip-card'); return !!c && /是/.test(c.textContent); }));
   await fits('an open tip');
   ok('opening a tip does not add words to the notebook', await m.evaluate(() => !MSC.vocab.has('吃了吗') ));
   await m.click('.jy-tip-btn.on'); await m.waitForTimeout(100);
   ok('tapping again closes it', await m.evaluate(() => !document.querySelector('.jy-tip-card')));
   ok('a tip appears only once its line is shown', await m.evaluate(() => { const u = MSC.journey.unit('l1u1'); const i = u.tips.findIndex((t) => true); MSC.journeyUI.render(); return document.querySelectorAll('.jy-tip-btn').length === 3; }));
+
+  console.log('— staying inside the unit');
+  ok('every exercise of every unit uses only that unit’s own sentences', await m.evaluate(() => MSC.data.journey.units.filter((u) => u.ready !== false).every((u) => {
+    const mine = new Set(MSC.journey.sentences(u).map((x) => x.hanzi));
+    return ['listen', 'use', 'test'].every((st) => MSC.journey.questions(u, st).every((q) => !q.phrase || mine.has(q.phrase.hanzi)));
+  })));
+  ok('words asked about are the unit’s own, or older ones its sentences use', await m.evaluate(() => MSC.data.journey.units.filter((u) => u.ready !== false).every((u) => {
+    const ok = new Set([...u.words, ...MSC.journey.unitWords(u)]);
+    return ['use', 'test'].every((st) => MSC.journey.questions(u, st).filter((q) => q.type === 'read').every((q) => ok.has(q.hanzi)));
+  })));
+  ok('the café unit never brings up numbers drills or greetings out of nowhere', await m.evaluate(() => { const u = MSC.journey.unit('l1u3'); return MSC.journey.questions(u, 'test').every((q) => !q.phrase || !/你好吗|一，二，三/.test(q.phrase.hanzi)); }));
+  ok('the Use step and the test each have a dialogue question', await m.evaluate(() => { const u = MSC.journey.unit('l1u3'); return ['use', 'test'].every((st) => MSC.journey.questions(u, st).some((q) => q.type === 'dialogue')); }));
+  ok('a test has 10 questions', await m.evaluate(() => MSC.data.journey.units.filter((u) => u.ready !== false).every((u) => MSC.journey.questions(u, 'test').length === 10)));
+
+  console.log('— overheard dialogues');
+  await m.evaluate(() => { MSC.actions['jy-open']('l1u3'); MSC.actions['jy-step']('meet'); for (let i = 0; i < 9; i++) MSC.actions['jy-more'](); }); await m.waitForTimeout(150);
+  ok('after the scene, Meet shows the unit’s dialogues with speakers', await m.evaluate(() => document.querySelectorAll('.jy-dlg').length === 2 && /Xiao Hong/.test(document.querySelector('.jy-dlg').textContent)));
+  await fits('Meet with dialogues');
+
+  console.log('— blurred translations and peeking');
+  const preview = (type) => m.evaluate((t) => { const u = MSC.journey.unit('l1u3'); const q = MSC.journey.questions(u, t === 'dialogue' ? 'test' : 'use').find((x) => x.type === t); MSC.journeyUI.preview('l1u3', q); return !!q; }, type);
+  await preview('gap');
+  ok('gap: the sentence’s English and the options’ meanings are blurred', await m.evaluate(() => document.querySelector('.jy-gap-en:not(.open)') && document.querySelectorAll('.popt .jy-veil:not(.open)').length >= 3));
+  ok('gap: the pinyin of the sentence stays visible', await m.evaluate(() => /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/.test(document.querySelector('.pr-body').innerText)));
+  await m.click('.jy-peek-btn'); await m.waitForTimeout(80);
+  ok('👀 Peek shows every translation', await m.evaluate(() => !document.querySelector('.jy-veil:not(.open)') && !document.querySelector('.jy-peek-btn')));
+  await m.evaluate(() => MSC.actions['jy-pick'](MSC.journeyUI.current().answer)); await m.waitForTimeout(80);
+  ok('a right answer after a peek is marked as peeked', await m.evaluate(() => /peeked/.test(document.querySelector('.jy-fb').textContent)));
+  await preview('build');
+  ok('build: the tiles’ meanings are blurred', await m.evaluate(() => document.querySelectorAll('.jy-tile .jy-veil:not(.open)').length > 0));
+  await preview('dialogue');
+  ok('dialogue question: lines in hanzi + pinyin, English blurred, a question in English', await m.evaluate(() => document.querySelectorAll('.jy-dline').length >= 2 && document.querySelectorAll('.jy-dl-en:not(.open)').length >= 2 && document.querySelectorAll('.popt').length === 3));
+  await m.click('.jy-dl-en'); await m.waitForTimeout(80);
+  ok('tapping a blurred line peeks', await m.evaluate(() => !document.querySelector('.jy-veil:not(.open)')));
+  await fits('a dialogue question');
+  await preview('read');
+  ok('read: no hold-for-meaning on the word (it would give the answer away)', await m.evaluate(() => !document.querySelector('.pr-body [data-tip-en]')));
+  ok('in the test a peeked right answer is worth half a point', await m.evaluate(() => {
+    MSC.actions['jy-open']('l1u3'); MSC.actions['jy-start']('test');
+    for (let i = 0; i < 10; i++) {                     // answer right; peek at the first gap or dialogue question
+      const q = MSC.journeyUI.current();
+      if (q.type === 'gap' || q.type === 'dialogue') { MSC.actions['jy-peek'](); MSC.actions['jy-pick'](q.answer); break; }
+      if (q.type === 'build') { const used = new Set(); q.target.forEach((w) => { const k = q.tiles.findIndex((t, n) => t === w && !used.has(n)); used.add(k); MSC.actions['jy-tile'](k); }); MSC.actions['jy-check'](); }
+      else MSC.actions['jy-pick'](q.answer);
+      MSC.actions['jy-next']();
+    }
+    const st = MSC.journeyUI.state();
+    return st.exam && st.correct % 1 === 0.5;
+  }));
 
   for (const pg of [p, m]) ok('no page errors', pg.errors.length === 0, pg.errors.join('; '));
   await b.close();

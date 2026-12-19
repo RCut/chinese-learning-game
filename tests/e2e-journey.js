@@ -8,10 +8,17 @@ const ok = (n, c, x = '') => { console.log(c ? '  ok  ' : '  FAIL', n, c ? '' : 
 async function solve(p, wrongFirst = 0) {
   let n = 0;
   for (let guard = 0; guard < 40; guard++) {
-    const q = await p.evaluate(() => { const c = MSC.journeyUI.current(); return c && { type: c.type, answer: c.answer, tiles: c.tiles, target: c.target, nOpts: c.options && c.options.length }; });
+    const q = await p.evaluate(() => { const c = MSC.journeyUI.current(); return c && { type: c.type, multi: !!c.multi, answer: c.answer, tiles: c.tiles, target: c.target, nOpts: c.options && c.options.length }; });
     if (!q) break;
     const bad = n < wrongFirst; n++;
-    if (q.type === 'build') {
+    if (q.multi) {
+      const tog = async (i) => p.click(`#journey-root [data-click="jy-toggle"][data-arg="${i}"]`);
+      if (bad) { await tog(q.answer[0]); await p.click('[data-click="jy-check"]'); }        // too few: wrong in the test, "almost" in practice
+      if (await p.$('[data-click="jy-next"]') === null) {
+        for (const i of q.answer) if (!(bad && i === q.answer[0])) await tog(i);
+        await p.click('[data-click="jy-check"]');
+      }
+    } else if (q.type === 'build') {
       const used = new Set();
       const order = q.target.map((w) => { const i = q.tiles.findIndex((t, k) => t === w && !used.has(k)); used.add(i); return i; });
       const tap = async (seq) => { for (const i of seq) await p.click(`#journey-root [data-click="jy-tile"][data-arg="${i}"]:not(.used)`); await p.click('[data-click="jy-check"]'); };
@@ -59,7 +66,7 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
 
   console.log('— Listen, Say');
   await p.click('[data-click="jy-step"][data-arg="listen"]'); await p.click('[data-click="jy-start"]'); await p.waitForTimeout(200);
-  ok('Listen asks what you heard, with English answers', /What did you hear/.test(await text(p)));
+  ok('Listen asks what you heard (or to tap the words you hear)', /What did you hear|Tap every word you hear|Play the conversation/.test(await text(p)));
   await solve(p, 2);
   ok('a wrong answer in practice only asks you to try again — the step still completes', await p.evaluate(() => MSC.journey.stepDone('l1u1', 'listen')) && /Listen complete/.test(await text(p)));
   await p.click('[data-click="jy-step"][data-arg="say"]'); await p.click('[data-click="jy-start"]'); await p.waitForTimeout(200);
@@ -68,7 +75,7 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   ok('…and the phrases are in the phrase book afterwards', await p.evaluate(() => MSC.journey.unit('l1u1').phrases.every((x) => { const f = MSC.phrases.find(x.hanzi)[0]; return f && MSC.phrases.has(f.id); }) && MSC.journey.stepDone('l1u1', 'say')));
   ok('…and the words gained a first mastery score', await p.evaluate(() => MSC.mastery.score('你好') > 0 || MSC.mastery.score('好') > 0));
 
-  await p.evaluate(() => { const u = MSC.journey.unit('l1u1'); MSC.journeyUI.preview('l1u1', MSC.journey.questions(u, 'use').find((q) => q.type === 'gap')); });
+  await p.evaluate(() => { const u = MSC.journey.unit('l1u1'); let q; for (let k = 0; k < 50 && !q; k++) q = MSC.journey.questions(u, 'use').find((x) => x.type === 'gap'); MSC.journeyUI.preview('l1u1', q); });
   ok('a gap exercise shows the sentence in pinyin and English under every option', await p.evaluate(() => /[a-zǎ]/i.test(document.querySelector('.pgap').nextElementSibling.textContent) && [...document.querySelectorAll('.popt')].every((o) => o.querySelector('.jy-gloss') && o.querySelector('.jy-gloss').textContent.length > 0)));
   await p.evaluate(() => { const u = MSC.journey.unit('l1u1'); MSC.journeyUI.preview('l1u1', MSC.journey.questions(u, 'say')[0]); });
   ok('building tiles carry their English too', await p.evaluate(() => [...document.querySelectorAll('.bank .tile-btn')].every((o) => o.querySelector('.jy-gloss'))));
@@ -161,7 +168,11 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   await fits('Meet with dialogues');
 
   console.log('— blurred translations and peeking');
-  const preview = (type) => m.evaluate((t) => { const u = MSC.journey.unit('l1u3'); const q = MSC.journey.questions(u, t === 'dialogue' ? 'test' : 'use').find((x) => x.type === t); MSC.journeyUI.preview('l1u3', q); return !!q; }, type);
+  const preview = (type, multi = false) => m.evaluate(([t, mu]) => {
+    const u = MSC.journey.unit('l1u3');
+    for (let k = 0; k < 50; k++) { const q = MSC.journey.questions(u, 'use').concat(MSC.journey.questions(u, 'test')).find((x) => x.type === t && !!x.multi === mu); if (q) { MSC.journeyUI.preview('l1u3', q); return true; } }
+    return false;
+  }, [type, multi]);
   await preview('gap');
   ok('gap: the sentence’s English and the options’ meanings are blurred', await m.evaluate(() => document.querySelector('.jy-gap-en:not(.open)') && document.querySelectorAll('.popt .jy-veil:not(.open)').length >= 3));
   ok('gap: the pinyin of the sentence stays visible', await m.evaluate(() => /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/.test(document.querySelector('.pr-body').innerText)));
@@ -174,14 +185,47 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   await preview('dialogue');
   ok('dialogue question: lines in hanzi + pinyin, English blurred, a question in English', await m.evaluate(() => document.querySelectorAll('.jy-dline').length >= 2 && document.querySelectorAll('.jy-dl-en:not(.open)').length >= 2 && document.querySelectorAll('.popt').length === 3));
   await m.click('.jy-dl-en'); await m.waitForTimeout(80);
-  ok('tapping a blurred line peeks', await m.evaluate(() => !document.querySelector('.jy-veil:not(.open)')));
+  ok('tapping a blurred line shows only that line', await m.evaluate(() => { const l = [...document.querySelectorAll('.jy-dl-en')]; return l[0].classList.contains('open') && l.slice(1).every((x) => !x.classList.contains('open')); }));
+  ok('…and 👀 Peek is still there for the rest', await m.evaluate(() => !!document.querySelector('.jy-peek-btn')));
   await fits('a dialogue question');
+  await preview('gap');
+  await m.click('.popt .jy-gloss'); await m.waitForTimeout(80);
+  ok('gap: tapping one option’s blurred meaning shows only that one (and does not answer)', await m.evaluate(() => document.querySelectorAll('.popt .jy-gloss.open').length === 1 && !document.querySelector('.jy-fb') && !!document.querySelector('.jy-gap-en:not(.open)')));
+
+  console.log('— tap all that fit');
+  ok('a dialogue with several right items can be asked as “tap all that fit”', await preview('dialogue', true));
+  ok('…its items are Chinese words with blurred meanings', await m.evaluate(() => document.querySelectorAll('.jy-chip').length >= 4 && document.querySelectorAll('.jy-chip .jy-gloss:not(.open)').length >= 4));
+  const multiAns = () => m.evaluate(() => MSC.journeyUI.current().answer);
+  let ans = await multiAns();
+  await m.click(`[data-click="jy-toggle"][data-arg="${ans[0]}"]`); await m.click('[data-click="jy-check"]'); await m.waitForTimeout(80);
+  ok('practice: too few picked → “almost”, not done', await m.evaluate(() => /Almost/.test(document.querySelector('.pr-msg').textContent) && !document.querySelector('.jy-fb')));
+  const wrongIdx = await m.evaluate(() => { const q = MSC.journeyUI.current(); return q.options.findIndex((o, i) => !q.answer.includes(i)); });
+  await m.click(`[data-click="jy-toggle"][data-arg="${wrongIdx}"]`); await m.click('[data-click="jy-check"]'); await m.waitForTimeout(80);
+  ok('practice: a wrong pick is struck out', await m.evaluate((w) => document.querySelector(`[data-click="jy-toggle"][data-arg="${w}"]`).classList.contains('bad'), wrongIdx));
+  for (const i of ans.slice(1)) await m.click(`[data-click="jy-toggle"][data-arg="${i}"]`);
+  await m.click('[data-click="jy-check"]'); await m.waitForTimeout(80);
+  ok('all the right ones → done', await m.evaluate(() => !!document.querySelector('.jy-fb')));
+  await fits('a tap-all question');
+  ok('“tap every word you hear”: every unit can ask it', await m.evaluate(() => MSC.data.journey.units.filter((u) => u.ready !== false).every((u) => MSC.journey.questions(u, 'use').some((q) => q.type === 'hear-words'))));
+  ok('…and its right answers are exactly the words of the sentence', await m.evaluate(() => { const u = MSC.journey.unit('l1u4'); const q = MSC.journey.questions(u, 'use').find((x) => x.type === 'hear-words'); return q.answer.length >= 2 && q.answer.every((i) => q.phrase.hanzi.includes(q.options[i])) && q.options.every((o, i) => q.answer.includes(i) || !q.phrase.hanzi.includes(o)); }));
+  ok('in the test, a tap-all question is wrong unless every right one (and nothing else) is picked', await m.evaluate(() => {
+    MSC.actions['jy-open']('l1u4'); MSC.actions['jy-start']('test');
+    for (let i = 0; i < 10; i++) {                     // skip (answer wrong on purpose) until the tap-all question
+      const q = MSC.journeyUI.current();
+      if (q.multi) { const before = MSC.journeyUI.state().correct; MSC.actions['jy-toggle'](q.answer[0]); MSC.actions['jy-check'](); return MSC.journeyUI.state().correct === before && /Not this time/.test(document.querySelector('.jy-fb').textContent); }
+      if (q.type === 'build') { MSC.actions['jy-tile'](0); MSC.actions['jy-check'](); } else MSC.actions['jy-pick']((q.answer + 1) % q.options.length);
+      MSC.actions['jy-next']();
+    }
+    return 'no tap-all question in the test';
+  }) === true);
+
   await preview('read');
   ok('read: no hold-for-meaning on the word (it would give the answer away)', await m.evaluate(() => !document.querySelector('.pr-body [data-tip-en]')));
   ok('in the test a peeked right answer is worth half a point', await m.evaluate(() => {
     MSC.actions['jy-open']('l1u3'); MSC.actions['jy-start']('test');
     for (let i = 0; i < 10; i++) {                     // answer right; peek at the first gap or dialogue question
       const q = MSC.journeyUI.current();
+      if (q.multi) { MSC.actions['jy-peek'](); q.answer.forEach((k) => MSC.actions['jy-toggle'](k)); MSC.actions['jy-check'](); break; }
       if (q.type === 'gap' || q.type === 'dialogue') { MSC.actions['jy-peek'](); MSC.actions['jy-pick'](q.answer); break; }
       if (q.type === 'build') { const used = new Set(); q.target.forEach((w) => { const k = q.tiles.findIndex((t, n) => t === w && !used.has(n)); used.add(k); MSC.actions['jy-tile'](k); }); MSC.actions['jy-check'](); }
       else MSC.actions['jy-pick'](q.answer);

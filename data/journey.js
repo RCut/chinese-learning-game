@@ -13,6 +13,8 @@
  *   dialogues[]  short overheard conversations that use the unit's words in another situation:
  *                { title, lines: [{ who: a key of `speakers`, hanzi, english }], question: { english, options: [right, wrong, wrong] } }
  *                (same vocabulary rule; the first option is the right answer — the game shuffles them)
+ *                optional pick: { english, right: [words], wrong: [words] } — a "tap all that fit" question with
+ *                words of this or earlier units (the game asks it or `question`, at random)
  *   tips[]       up to 3 real-life tips { about, title, text, examples?, list? } — the 💡 shows where `about` first appears
  *   grammar      { title, text, examples: [{ hanzi, english }] }
  *   core[]       characters you write in this unit and are tested on (2–4; each must be a building block or made of earlier ones)
@@ -156,12 +158,14 @@
             { who: '小红', hanzi: '你喝什么？', english: 'What are you drinking?' },
             { who: '小明', hanzi: '我喝茶。你呢？', english: 'Tea. And you?' },
             { who: '小红', hanzi: '我要一杯牛奶。', english: 'I would like a glass of milk.' } ],
-            question: { english: 'What does Xiao Hong order?', options: ['Milk', 'Tea', 'Coffee'] } },
+            question: { english: 'What does Xiao Hong order?', options: ['Milk', 'Tea', 'Coffee'] },
+            pick: { english: 'Which drinks do they talk about?', right: ['茶', '牛奶'], wrong: ['咖啡', '水'] } },
           { title: 'A busy morning', lines: [
             { who: '小李', hanzi: '老板，两杯咖啡！', english: 'Two coffees, please!' },
             { who: '老板', hanzi: '好的。要牛奶吗？', english: 'Sure. With milk?' },
             { who: '小李', hanzi: '一杯要，一杯不要。', english: 'One with, one without.' } ],
-            question: { english: 'How many coffees have milk?', options: ['One', 'Two', 'None'] } },
+            question: { english: 'How many coffees have milk?', options: ['One', 'Two', 'None'] },
+            pick: { english: 'What does Xiao Li order?', right: ['咖啡', '牛奶'], wrong: ['茶', '水'] } },
         ],
         grammar: { title: 'Number + measure word + noun', text: 'Between a number and a noun Chinese needs a measure word — here 杯 (cup, glass). “Two” before a measure word is 两, not 二.',
           examples: [{ hanzi: '一杯茶', english: 'a cup of tea' }, { hanzi: '两杯咖啡', english: 'two cups of coffee' }, { hanzi: '三杯水', english: 'three glasses of water' }] },
@@ -198,12 +202,14 @@
             { who: '小明', hanzi: '不吃，我吃面包。', english: 'No, I will have bread.' },
             { who: '妈妈', hanzi: '面包好吃吗？', english: 'Is the bread good?' },
             { who: '小明', hanzi: '很好吃！', english: 'Very tasty!' } ],
-            question: { english: 'What does Xiao Ming eat?', options: ['Bread', 'Rice', 'Noodles'] } },
+            question: { english: 'What does Xiao Ming eat?', options: ['Bread', 'Rice', 'Noodles'] },
+            pick: { english: 'Which foods come up?', right: ['米饭', '面包'], wrong: ['饺子', '面条儿', '包子'] } },
           { title: 'At a snack stall', lines: [
             { who: '老板', hanzi: '你好！吃什么？', english: 'Hello! What will you eat?' },
             { who: '小李', hanzi: '我要两个包子，一杯茶。', english: 'Two steamed buns and a cup of tea, please.' },
             { who: '老板', hanzi: '好的！', english: 'Sure!' } ],
-            question: { english: 'What does Xiao Li order?', options: ['Two buns and a tea', 'Two dumplings and a coffee', 'Noodles and water'] } },
+            question: { english: 'What does Xiao Li order?', options: ['Two buns and a tea', 'Two dumplings and a coffee', 'Noodles and water'] },
+            pick: { english: 'What does Xiao Li order?', right: ['包子', '茶'], wrong: ['饺子', '面条儿', '咖啡', '米饭'] } },
         ],
         grammar: { title: '想 and 喜欢 + a verb, and 吧', text: '想 (feel like / would like to) and 喜欢 (like) go before another verb: 想吃, 喜欢喝. 吧 at the end makes a suggestion: “let’s …”.',
           examples: [{ hanzi: '我想吃面条儿。', english: 'I feel like noodles.' }, { hanzi: '我喜欢喝茶。', english: 'I like drinking tea.' }, { hanzi: '我们吃饭吧！', english: 'Let’s eat!' }] },
@@ -241,7 +247,8 @@
             { who: '小明', hanzi: '没有。她有哥哥和弟弟。', english: 'No. She has an older and a younger brother.' },
             { who: '小李', hanzi: '她弟弟多大？', english: 'How old is her younger brother?' },
             { who: '小明', hanzi: '他十岁。', english: 'He is ten.' } ],
-            question: { english: 'How old is Xiao Hong’s younger brother?', options: ['10', '4', '22'] } },
+            question: { english: 'How old is Xiao Hong’s younger brother?', options: ['10', '4', '22'] },
+            pick: { english: 'Which brothers and sisters does Xiao Hong have?', right: ['哥哥', '弟弟'], wrong: ['姐姐', '妹妹'] } },
           { title: 'Dinner at home', lines: [
             { who: '妈妈', hanzi: '你们饿吗？', english: 'Are you (all) hungry?' },
             { who: '小明', hanzi: '我们都很饿！', english: 'We are all very hungry!' },
@@ -326,12 +333,14 @@
             { who: '小明', hanzi: '我在家。你呢？', english: 'At home. And you?' },
             { who: '小红', hanzi: '我在商店。你来吗？', english: 'At the shop. Are you coming?' },
             { who: '小明', hanzi: '来！', english: 'Coming!' } ],
-            question: { english: 'Where is Xiao Hong?', options: ['At the shop', 'At home', 'At school'] } },
+            question: { english: 'Where is Xiao Hong?', options: ['At the shop', 'At home', 'At school'] },
+            pick: { english: 'Which places come up?', right: ['家', '商店'], wrong: ['学校', '旁边'] } },
           { title: 'Where is the tea?', lines: [
             { who: '小李', hanzi: '老板，茶在哪儿？', english: 'Where is the tea?' },
             { who: '老板', hanzi: '茶在那儿，水果在这儿。', english: 'The tea is over there, the fruit is here.' },
             { who: '小李', hanzi: '谢谢！', english: 'Thanks!' } ],
-            question: { english: 'Where is the tea?', options: ['Over there', 'Right here', 'Next to the school'] } },
+            question: { english: 'Where is the tea?', options: ['Over there', 'Right here', 'Next to the school'] },
+            pick: { english: 'What does the shop have?', right: ['茶', '水果'], wrong: ['咖啡', '面包', '牛奶'] } },
         ],
         grammar: { title: '在 — to be at; 去 and 来', text: '在 tells you where someone or something is: person/thing + 在 + place. 去 is to go (away), 来 is to come (here).',
           examples: [{ hanzi: '我在家。', english: 'I am at home.' }, { hanzi: '商店在学校旁边。', english: 'The shop is next to the school.' }, { hanzi: '你来吗？', english: 'Are you coming?' }] },
@@ -375,7 +384,8 @@
             { who: '小李', hanzi: '昨天我在家。', english: 'Yesterday I was at home.' },
             { who: '小红', hanzi: '今天晚上你来吗？', english: 'Are you coming this evening?' },
             { who: '小李', hanzi: '来！晚上见！', english: 'Yes! See you tonight!' } ],
-            question: { english: 'When will Xiao Li come?', options: ['This evening', 'Tomorrow morning', 'Yesterday'] } },
+            question: { english: 'When will Xiao Li come?', options: ['This evening', 'Tomorrow morning', 'Yesterday'] },
+            pick: { english: 'Which times come up?', right: ['昨天', '今天', '晚上'], wrong: ['明天', '早上', '下午'] } },
         ],
         grammar: { title: 'Time words come before the verb', text: 'Say when first, then what: 我明天去。 Clock time is number + 点, half past is 半, and minutes use 分. Days of the week: 星期 + a number (Sunday is 星期天).',
           examples: [{ hanzi: '我今天去。', english: 'I am going today.' }, { hanzi: '现在八点十分。', english: 'It is ten past eight.' }, { hanzi: '今天星期一。', english: 'Today is Monday.' }] },
@@ -452,13 +462,15 @@
             { who: '老板', hanzi: '你好！喝什么？', english: 'Hello! What will you drink?' },
             { who: '小李', hanzi: '两杯咖啡，一杯要牛奶。', english: 'Two coffees, one with milk.' },
             { who: '老板', hanzi: '好的。三十块。', english: 'Sure. Thirty yuan.' } ],
-            question: { english: 'How much do they pay?', options: ['30 yuan', '13 yuan', '3 yuan'] } },
+            question: { english: 'How much do they pay?', options: ['30 yuan', '13 yuan', '3 yuan'] },
+            pick: { english: 'What do they order?', right: ['咖啡', '牛奶'], wrong: ['茶', '水', '面包'] } },
           { title: 'Mum calls in the evening', lines: [
             { who: '妈妈', hanzi: '喂，小明！你在哪儿？', english: 'Hello, Xiao Ming! Where are you?' },
             { who: '小明', hanzi: '我在商店。', english: 'At the shop.' },
             { who: '妈妈', hanzi: '晚上你在家吃饭吗？', english: 'Are you eating at home tonight?' },
             { who: '小明', hanzi: '在家吃！我想吃面条儿。', english: 'Yes, at home! I feel like noodles.' } ],
-            question: { english: 'What does Xiao Ming want for dinner?', options: ['Noodles', 'Dumplings', 'Bread'] } },
+            question: { english: 'What does Xiao Ming want for dinner?', options: ['Noodles', 'Dumplings', 'Bread'] },
+            pick: { english: 'Which come up in the call?', right: ['商店', '晚上', '面条儿'], wrong: ['学校', '早上', '饺子'] } },
         ],
         grammar: { title: 'Putting it together', text: 'You now have questions with 吗, 呢, 几, 什么, 哪儿, 多少; measure words; wanting with 想; places with 在 and 去; and times. The order is: who → when → where → what.',
           examples: [{ hanzi: '我明天在家吃饭。', english: 'Tomorrow I will eat at home.' }, { hanzi: '下午我们去商店买水果吧！', english: 'Let’s go to the shop to buy fruit this afternoon!' }] },

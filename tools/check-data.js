@@ -439,6 +439,12 @@ texts.forEach(([where, text]) => {
         if (!l.hanzi || !l.english) errors.push(`journey ${u.id} ${where} line ${k + 1}: needs hanzi and english`);
         else checkText(l.hanzi, `${where} line ${k + 1}`);
       });
+      if (d.pick) {
+        const k = d.pick, all = [...(k.right || []), ...(k.wrong || [])];
+        if (!k.english || hasZh(k.english) || (k.right || []).length < 2 || (k.wrong || []).length < 2 || new Set(all).size !== all.length) errors.push(`journey ${u.id} ${where}: pick needs an English question, 2+ right and 2+ wrong different words`);
+        all.forEach((w) => { if (!D.get(w)) errors.push(`journey ${u.id} ${where}: pick word ${w} is not in the dictionary`); else if (!known.has(w)) errors.push(`journey ${u.id} ${where}: pick word ${w} is not introduced yet`); });
+        (k.right || []).forEach((w) => { if (!d.lines.some((l) => l.hanzi.includes(w))) errors.push(`journey ${u.id} ${where}: pick word ${w} is marked right but nobody says it`); });
+      }
       const q = d.question;
       if (!q || !q.english || !Array.isArray(q.options) || q.options.length < 3 || new Set(q.options).size !== q.options.length) errors.push(`journey ${u.id} ${where}: needs a question with 3+ different options (the first is right)`);
       else if (hasZh(q.english + q.options.join(''))) errors.push(`journey ${u.id} ${where}: the question and its options must be English only`);

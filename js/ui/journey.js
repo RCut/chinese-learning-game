@@ -137,23 +137,35 @@
   const cur = () => run && run.qs[run.i];
   const label = (h) => UI.wordLabel(h, true);
   /** a word with its meaning underneath: in the journey you must always be able to connect a Chinese word to its translation */
-  const glossed = (h, open) => `${UI.wordLabel(h, true)}<small class="jy-gloss jy-veil ${open ? 'open' : ''}">${U.esc(J.short(h))}</small>`;
-  /** a translation that stays blurred until you peek (tap it, or 👀 Peek) */
-  const veil = (text, open, cls = '') => `<span class="jy-veil ${cls} ${open ? 'open' : ''}" ${open ? '' : 'data-click="jy-peek"'} title="Tap to peek">${U.esc(text)}</span>`;
-  const hasVeil = (q) => ['gap', 'build', 'dialogue'].includes(q.type);
+  /**
+   * A translation that stays blurred until you peek: tapping one shows only that one; 👀 Peek shows them all.
+   * Every veil in a question has its own id; st.open holds the ones shown.
+   */
+  const isOpen = (st, id) => st.done || st.all || st.open.has(id);
+  const veil = (st, id, text, cls = '') => { const o = isOpen(st, id); return `<span class="jy-veil ${cls} ${o ? 'open' : ''}" ${o ? '' : `data-click="jy-peek" data-arg="${id}"`} title="Tap to peek">${U.esc(text)}</span>`; };
+  const glossed = (st, id, h) => `${UI.wordLabel(h, true)}${veil(st, id, J.short(h), 'jy-gloss')}`;
+  const hasVeil = (q) => ['gap', 'build', 'dialogue', 'hear-words'].includes(q.type);
   function qBody(q, st) {
-    const open = st.peeked || st.done;
     const fb = st.done ? `<div class="box ${st.ok ? 'green' : 'amber'} jy-fb"><b>${st.ok ? '✓ Right!' : (run.exam ? 'Not this time' : '✓ Got it')}</b>${st.ok && st.peeked ? `<span class="sub"> · 👀 peeked${run.exam ? ' — half a point' : ''}</span>` : ''}<div style="margin-top:4px">${UI.sentence({ hanzi: q.reveal.hanzi, english: q.reveal.english }, { size: 'md', plain: true, discover: false })}</div></div>` : (st.msg ? `<div class="pr-msg">${U.esc(st.msg)}</div>` : '');
     let prompt = '', area = '';
+    // several right answers: toggle chips, then Check
+    const chip = (html, i) => {
+      const right = q.answer.includes(i), on = st.sel.has(i);
+      const cls = st.done ? (right ? (on ? 'ok' : 'missed') : on ? 'bad' : '') : (st.wrong.includes(i) ? 'bad' : on ? 'on' : '');
+      return `<button type="button" class="popt jy-chip ${cls}" data-click="jy-toggle" data-arg="${i}" aria-pressed="${on}" ${st.done || st.wrong.includes(i) ? 'disabled' : ''}>${html}</button>`;
+    };
     const opt = (html, i, extraCls = '') => `<button type="button" class="popt ${extraCls} ${st.done && i === q.answer ? 'ok' : ''} ${st.wrong.includes(i) || (st.done && !st.ok && st.picked === i) ? 'bad' : ''}" data-click="jy-pick" data-arg="${i}" ${st.done || st.wrong.includes(i) ? 'disabled' : ''}>${html}</button>`;
     if (q.type === 'listen' || q.type === 'phrase-listen') {
       prompt = `<div class="pq">🎧 ${U.esc(q.prompt)}</div><div class="row" style="gap:8px;justify-content:center"><button type="button" class="btn btn-ghost" data-click="jy-play">🔁 Again</button><button type="button" class="btn btn-ghost" data-click="jy-play" data-arg="slow">🐢 Slowly</button></div>`;
       area = `<div class="popts">${q.options.map((o, i) => opt(U.esc(o), i)).join('')}</div>`;
     } else if (q.type === 'dialogue') {
       const d = q.dialogue;
-      const lines = d.lines.map((l) => `<div class="jy-dline">${speaker(l.who)}<div class="hz jy-dl-hz">${U.esc(l.hanzi)}</div><div class="sub">${U.esc(D.sentencePinyin(l.hanzi))}</div>${veil(l.english, open, 'jy-dl-en')}</div>`).join('');
-      prompt = `<div class="pq">🎧 ${U.esc(d.title)}</div><div style="text-align:center"><button type="button" class="btn btn-ghost btn-sm" data-click="jy-play">▶ Play the conversation</button></div><div class="box jy-dlg">${lines}</div><div class="pq">${U.esc(q.prompt)}</div>`;
-      area = `<div class="popts">${q.options.map((o, i) => opt(U.esc(o), i)).join('')}</div>`;
+      const lines = d.lines.map((l, k) => `<div class="jy-dline">${speaker(l.who)}<div class="hz jy-dl-hz">${U.esc(l.hanzi)}</div><div class="sub">${U.esc(D.sentencePinyin(l.hanzi))}</div>${veil(st, `l${k}`, l.english, 'jy-dl-en')}</div>`).join('');
+      prompt = `<div class="pq">🎧 ${U.esc(d.title)}</div><div style="text-align:center"><button type="button" class="btn btn-ghost btn-sm" data-click="jy-play">▶ Play the conversation</button></div><div class="box jy-dlg">${lines}</div><div class="pq">${U.esc(q.prompt)}${q.multi ? ' <span class="sub">(tap all that fit)</span>' : ''}</div>`;
+      area = q.multi ? `<div class="popts jy-chips">${q.options.map((o, i) => chip(glossed(st, `o${i}`, o), i)).join('')}</div>` : `<div class="popts">${q.options.map((o, i) => opt(U.esc(o), i)).join('')}</div>`;
+    } else if (q.type === 'hear-words') {
+      prompt = `<div class="pq">🎧 ${U.esc(q.prompt)}</div><div class="row" style="gap:8px;justify-content:center"><button type="button" class="btn btn-ghost" data-click="jy-play">🔁 Again</button><button type="button" class="btn btn-ghost" data-click="jy-play" data-arg="slow">🐢 Slowly</button></div>`;
+      area = `<div class="popts jy-chips">${q.options.map((o, i) => chip(glossed(st, `o${i}`, o), i)).join('')}</div>`;
     } else if (q.type === 'read') {
       // hanzi and pinyin only — no hold-for-meaning here, that would give the answer away
       prompt = `<div class="pq">${U.esc(q.prompt)}</div><div class="jy-read"><div class="hz">${U.esc(q.hanzi)}</div><div class="sub">${U.esc(D.sentencePinyin(q.hanzi))}</div><button type="button" class="say-btn" data-say="${U.esc(q.hanzi)}" aria-label="Hear it">🔊</button></div>`;
@@ -161,22 +173,22 @@
     } else if (q.type === 'gap') {
       const gap = q.tokens.map((t) => (t === null ? '<span class="jy-blank">＿＿</span>' : U.esc(t))).join('');
       const py = D.segment(q.phrase.hanzi).map((t) => (t.kind === 'text' ? t.text.trim() : t.hanzi === q.blank ? '＿＿' : D.tokenPinyin(t))).filter(Boolean).join(' ');
-      prompt = `<div class="pq">${U.esc(q.prompt)}</div><div class="pgap hz">${gap}</div><div class="sub" style="text-align:center">${U.esc(py)}</div><div class="sub" style="text-align:center">${veil(q.phrase.english, open, 'jy-gap-en')}</div>`;
-      area = `<div class="popts">${q.options.map((o, i) => opt(glossed(o, open), i)).join('')}</div>`;
+      prompt = `<div class="pq">${U.esc(q.prompt)}</div><div class="pgap hz">${gap}</div><div class="sub" style="text-align:center">${U.esc(py)}</div><div class="sub" style="text-align:center">${veil(st, 'en', q.phrase.english, 'jy-gap-en')}</div>`;
+      area = `<div class="popts">${q.options.map((o, i) => opt(glossed(st, `o${i}`, o), i)).join('')}</div>`;
     } else if (q.type === 'char') {
       prompt = `<div class="pq">${U.esc(q.prompt)}</div>`;
       area = `<div class="popts jy-charopts">${q.options.map((o, i) => opt(`<span class="hz jy-bigchar">${U.esc(o)}</span>`, i)).join('')}</div>`;
     } else if (q.type === 'build') {
       const used = new Set(st.tray);
       const tray = st.tray.length ? st.tray.map((ti, k) => `<button type="button" class="tile-btn picked" data-click="jy-untile" data-arg="${k}">${label(q.tiles[ti])}</button>`).join('') : '<span class="tray-empty">Tap the tiles in order…</span>';
-      const bank = q.tiles.map((t, i) => `<button type="button" class="tile-btn jy-tile ${used.has(i) ? 'used' : ''}" data-click="jy-tile" data-arg="${i}" ${st.done ? 'disabled' : ''}>${glossed(t, open)}</button>`).join('');
+      const bank = q.tiles.map((t, i) => `<button type="button" class="tile-btn jy-tile ${used.has(i) ? 'used' : ''}" data-click="jy-tile" data-arg="${i}" ${st.done ? 'disabled' : ''}>${glossed(st, `t${i}`, t)}</button>`).join('');
       const hint = st.hint ? `<div class="box sky box-sm">💡 ${st.hint >= 2 ? `Pinyin: <b>${U.esc(D.sentencePinyin(q.phrase.hanzi))}</b>` : `It starts with <b class="hz">${U.esc(q.target[0])}</b>`}</div>` : '';
       prompt = `<div class="pq">Say it in Chinese: <b>“${U.esc(q.phrase.english)}”</b></div><div style="text-align:center"><button type="button" class="btn btn-ghost btn-sm" data-click="jy-play">🔊 Hear it</button></div>`;
       area = `<div class="tray">${tray}</div><div class="bank">${bank}</div>${hint}`;
     }
-    const check = q.type === 'build' && !st.done;
+    const check = (q.type === 'build' || q.multi) && !st.done;
     const hintBtn = (q.type === 'build' && !st.done && !run.exam ? `<button type="button" class="btn btn-hint ${st.hint >= 2 ? 'invisible' : ''}" data-click="jy-hint">${st.hint ? '💡 More' : '💡 Hint'}</button>` : '')
-      + (hasVeil(q) && !st.done && !st.peeked ? `<button type="button" class="btn btn-ghost jy-peek-btn" data-click="jy-peek" title="Show the translations${run.exam ? ' (a right answer then counts half)' : ''}">👀 Peek</button>` : '');
+      + (hasVeil(q) && !st.done && !st.all ? `<button type="button" class="btn btn-ghost jy-peek-btn" data-click="jy-peek" title="Show the translations${run.exam ? ' (a right answer then counts half)' : ''}">👀 Peek</button>` : '');
     return `<div class="pr-body">${prompt}${area}</div>${fb}
       <div class="actions">${hintBtn}${st.done ? `<button type="button" class="btn btn-primary grow" data-click="jy-next">${run.i === run.qs.length - 1 ? (run.exam ? 'See my result →' : 'Finish →') : 'Next →'}</button>` : check ? '<button type="button" class="btn btn-primary grow" data-click="jy-check">Check</button>' : '<span class="grow"></span>'}</div>`;
   }
@@ -185,7 +197,8 @@
     const dotsHtml = run.qs.map((x, i) => `<span class="w-slot ${i < run.i ? 'done' : i === run.i ? 'cur' : ''}"></span>`).join('');
     return `<div class="jy stack"><div class="pr-head jy-run-head"><b>${run.exam ? '📝 Test' : `${STEP_LABEL[run.step][0]} ${STEP_LABEL[run.step][1]}`} · ${U.esc(u.title)}</b><div class="w-slots">${dotsHtml}</div><button type="button" class="w-x" data-click="jy-quit" aria-label="Leave">✕</button></div>${qBody(q, run.st)}</div>`;
   }
-  const newState = () => ({ done: false, ok: false, picked: -1, wrong: [], tray: [], hint: 0, mistakes: 0, msg: '', peeked: false });
+  // peeked: any translation shown (scores like a hint) · all: 👀 Peek pressed · open: the veils tapped one by one · sel: chips picked
+  const newState = () => ({ done: false, ok: false, picked: -1, wrong: [], tray: [], hint: 0, mistakes: 0, msg: '', peeked: false, all: false, open: new Set(), sel: new Set() });
   function begin(s, exam, skipped) {
     const u = unit();
     const qs = J.questions(u, s);
@@ -295,11 +308,22 @@
   };
   A['jy-tile'] = (i) => { const q = cur(); if (!q || run.st.done) return; i = Number(i); if (!run.st.tray.includes(i)) run.st.tray.push(i); render(); };
   A['jy-untile'] = (k) => { const q = cur(); if (!q || run.st.done) return; run.st.tray.splice(Number(k), 1); render(); };
-  A['jy-peek'] = () => { const q = cur(); if (!q || run.st.done || run.st.peeked) return; run.st.peeked = true; render(); };
+  /** with an id: show that one translation; without: show them all */
+  A['jy-peek'] = (id) => { const q = cur(), st = run && run.st; if (!q || st.done) return; st.peeked = true; if (id) st.open.add(id); else st.all = true; render(); };
+  A['jy-toggle'] = (i) => { const q = cur(), st = run && run.st; if (!q || !q.multi || st.done) return; i = Number(i); if (st.wrong.includes(i)) return; if (st.sel.has(i)) st.sel.delete(i); else st.sel.add(i); st.msg = ''; render(); };
   A['jy-dlg-play'] = (di) => { const u = unit(), d = u && (u.dialogues || [])[Number(di)]; if (d) say(d.lines.map((l) => l.hanzi).join(' ')); };
   A['jy-hint'] = () => { const q = cur(); if (!q || run.st.done || run.exam) return; run.st.hint = Math.min(2, run.st.hint + 1); render(); };
   A['jy-check'] = () => {
     const q = cur(); if (!q || run.st.done) return;
+    if (q.multi) {
+      const st = run.st;
+      if (!st.sel.size) { st.msg = 'Tap the ones that fit first.'; return render(); }
+      const bad = [...st.sel].filter((i) => !q.answer.includes(i)), missing = q.answer.filter((i) => !st.sel.has(i));
+      if (!bad.length && !missing.length) return answer(true);
+      if (run.exam) return answer(false);
+      bad.forEach((i) => { st.sel.delete(i); st.wrong.push(i); });     // practice: wrong picks are struck out, try again
+      return wrong(bad.length ? `Not quite — ${bad.length === 1 ? 'one of those is' : 'some of those are'} wrong.` : `Almost — ${missing.length === 1 ? 'one more fits' : `${missing.length} more fit`}.`);
+    }
     const built = run.st.tray.map((i) => q.tiles[i]).join('');
     if (!built) { run.st.msg = 'Tap some tiles first.'; return render(); }
     if (built === q.target.join('')) return answer(true);

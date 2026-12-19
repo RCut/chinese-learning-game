@@ -3,7 +3,8 @@
  *   · progress per unit lives in S.journey.units[id] = { steps: {meet, listen, say, write, use}, passed, best, tries, skipped }
  *   · the exercises are built here (js/ui/journey.js shows them); a test is passed at 70%
  *   · everything the player learns goes into the same vocabulary / mastery store as the open world
- * Question types: listen · phrase-listen · dialogue (never score words) · read · gap · build · char (score as recognition / production uses)
+ * Question types: listen · phrase-listen · dialogue (never score words) · read · gap · build · hear-words · char (score as recognition / production uses)
+ * Multiple-answer questions (q.multi, q.answer = [indices]): hear-words, and a dialogue with `pick`.
  * Every exercise stays inside the unit: its words, its scene, phrases and dialogues. Older words only come up where the unit's own sentences use them.
  */
 (function (MSC) {
@@ -119,8 +120,24 @@
       const extra = U.shuffle(pool.filter((h) => !target.includes(h) && D.get(h) && h.length <= 3)).slice(0, 2);
       return { type: 'build', key: p.hanzi, phrase: p, target, tiles: U.shuffle([...target, ...extra]), prompt: 'Build it in Chinese', scored: true, words: target, reveal: { hanzi: p.hanzi, english: p.english } };
     },
+    /** hear a sentence, tap every word in it (it has 2+ of them, among a few others) */
+    hearWords(p, pool) {
+      const names = DATA.names || [];
+      const right = [...new Set(wordsOf(p.hanzi).filter((w) => D.get(w) && !names.includes(w)))];
+      if (right.length < 2) return null;
+      const wrong = U.shuffle(pool.filter((w) => !right.includes(w) && !p.hanzi.includes(w) && D.get(w) && w.length <= 3)).slice(0, Math.max(3, 6 - right.length));
+      const options = U.shuffle([...right.slice(0, 5), ...wrong]);
+      const answer = right.slice(0, 5).map((w) => options.indexOf(w));
+      return { type: 'hear-words', multi: true, key: p.hanzi, phrase: p, say: p.hanzi, prompt: 'Tap every word you hear', options, answer, scored: true, words: right.slice(0, 5), reveal: { hanzi: p.hanzi, english: p.english } };
+    },
     /** an overheard dialogue: listen (or read), then answer a question about it in English */
     dialogue(d) {
+      const say = d.lines.map((l) => l.hanzi).join(' '), hz = d.lines.map((l) => l.hanzi).join('');
+      if (d.pick && (!d.question || Math.random() < 0.5)) {        // several right answers: tap every item that fits
+        const options = U.shuffle([...d.pick.right, ...d.pick.wrong]);
+        const answer = d.pick.right.map((w) => options.indexOf(w));
+        return { type: 'dialogue', multi: true, key: d.title, dialogue: d, say, prompt: d.pick.english, options, answer, scored: false, reveal: { hanzi: hz, english: d.pick.right.map((w) => `${w} ${short(w)}`).join(' · ') } };
+      }
       const right = d.question.options[0];
       const options = U.shuffle(d.question.options.slice());
       return { type: 'dialogue', key: d.title, dialogue: d, say: d.lines.map((l) => l.hanzi).join(' '), prompt: d.question.english, options, answer: options.indexOf(right), scored: false, reveal: { hanzi: d.lines.map((l) => l.hanzi).join(''), english: right } };
@@ -146,13 +163,16 @@
     const pool = poolFor(u), all = allPhrases(u);
     const words = take(u.words.filter((w) => D.syllables(w)), 8);
     const dlg = take(u.dialogues || [], 1).map((d) => Q.dialogue(d));
-    return [...U.shuffle([...words.map((w) => Q.listen(w, pool)), ...take(u.phrases, 3).map((p) => Q.phraseListen(p, all))]), ...dlg];
+    const hear = compact(take(multiWord(u.phrases), 1).map((p) => Q.hearWords(p, pool)));
+    return [...U.shuffle([...words.map((w) => Q.listen(w, pool)), ...take(u.phrases, 3).map((p) => Q.phraseListen(p, all)), ...hear]), ...dlg];
   };
   /** Say step: build each phrase of the unit from word tiles */
   J.sayQuestions = (u) => {
     const pool = poolFor(u);
     return compact(u.phrases.map((p) => Q.build(p, pool)));
   };
+  /** sentences with at least two different words (for “tap every word you hear”) */
+  const multiWord = (list) => list.filter((p) => new Set(wordsOf(p.hanzi).filter((w) => D.get(w) && !(DATA.names || []).includes(w))).size >= 2);
   const mineOf = (u) => (u.words.length ? u.words : J.unitWords(u));
   /** Use step: reading, gaps, building and a dialogue — all from this unit's situation (older words only as its sentences use them) */
   J.useQuestions = (u) => {
@@ -160,9 +180,10 @@
     const qs = [
       ...take(mine, 3).map((w) => Q.read(w, pool)),
       ...compact(take(J.reviewWords(u), 1).map((w) => Q.read(w, pool))),
-      ...compact(take(sents, 3).map((p) => Q.gap(p, pool, known, mine))),
+      ...compact(take(multiWord(sents), 3).map((p) => Q.gap(p, pool, known, mine))),
       ...compact(take(u.phrases, 2).map((p) => Q.build(p, pool))),
       ...take(all, 1).map((p) => Q.phraseListen(p, all)),
+      ...compact(take(multiWord(J.sentences(u)), 1).map((p) => Q.hearWords(p, pool))),
       ...take(u.dialogues || [], 1).map((d) => Q.dialogue(d)),
     ];
     return U.shuffle(qs);
@@ -176,7 +197,8 @@
       ...take(mine.filter((w) => D.syllables(w)), 1).map((w) => Q.listen(w, pool)),
       ...take(u.phrases, 1).map((p) => Q.phraseListen(p, all)),
       ...compact(take(u.phrases, 2).map((p) => Q.build(p, pool))),
-      ...compact(take(sents, 2).map((p) => Q.gap(p, pool, known, mine))),
+      ...compact(take(multiWord(sents), 2).map((p) => Q.gap(p, pool, known, mine))),
+      ...compact(take(multiWord(sents), 1).map((p) => Q.hearWords(p, pool))),
     ];
     const reads = U.shuffle(mine.slice());
     while (qs.length < J.TEST_SIZE && reads.length) qs.push(Q.read(reads.pop(), pool));

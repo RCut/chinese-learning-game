@@ -79,7 +79,9 @@ Nothing is locked: any unit can be opened, and **Test out** skips a unit by pass
 
 **One situation per unit.** Every exercise comes from the unit itself — its scene, phrases and dialogues. Older words come back only where the situation naturally uses them (a café order still says 谢谢), never as unrelated drills. Each unit also has two short **overheard dialogues** (`dialogues`: the same words in another situation, e.g. two friends ordering), shown in Meet after the scene with ▶ Play; the Listen step, the Use step and the test ask an English question about one of them. Every journey phrase is added to the phrase book (in the unit's `chapter`).
 
-**Blurred translations.** In the exercises, translations (a gap sentence's English, the meanings under options and tiles, dialogue lines) are blurred; hanzi and pinyin stay visible. Tap a blurred text or **👀 Peek** to see them — in practice that counts like a hint, in the test a peeked right answer is worth half a point.
+**Blurred translations.** In the exercises, translations (a gap sentence's English, the meanings under options and tiles, dialogue lines) are blurred; hanzi and pinyin stay visible. Tap a blurred text to see just that one, or **👀 Peek** to see them all — in practice that counts like a hint, in the test a peeked right answer is worth half a point.
+
+**Tap all that fit.** Some questions have several right answers: **🎧 Tap every word you hear** (a sentence of the unit, its words among a few others) and dialogues with a `pick` (e.g. “What does Xiao Li order?” → 包子 + 茶 among other foods). Pick the chips, then Check — in practice wrong picks are struck out and you try again; in the test it must be exactly right.
 
 **💡 Real-life tips.** Each unit has up to 3 tips (`tips` in `data/journey.js`: `about`, `title`, `text`, `examples` or `list`). The 💡 button appears in the Meet step under the line that introduces the word or phrase, and opens a card — e.g. why 很 (not 是) links an adjective, or what people say instead of 你好吗. Tips never add words to the notebook; the validator limits them to 3 and requires their Chinese to be in the dictionary.
 

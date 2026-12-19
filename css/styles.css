@@ -620,3 +620,6 @@ body.practice-open { overflow: hidden; }
 .jy-who em { font-style: normal; color: #6b7280; font-weight: 400; }
 .jy-who .zi { font-size: 1em; }
 .jy-dl-hz { font-size: 1.25em; }
+.jy-chips { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.jy-chip.on { border-color: #ea580c; background: #fff7ed; box-shadow: inset 0 0 0 1px #ea580c; }
+.jy-chip.missed { border-style: dashed; border-color: #16a34a; }

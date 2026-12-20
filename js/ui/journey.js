@@ -122,14 +122,15 @@
   function writeView(u) {
     const cs = J.charStatus(u), info = (c) => WR.info(c) || {};
     if (!u.core.length && !u.extra.length) return `<div class="box"><div class="box-sm">No new characters in this unit — time to use what you have written.</div></div><div class="actions">${nextStepBtn(u, 'write')}</div>`;
-    const card = (x) => `<div class="jy-char ${x.done ? 'done' : ''}"><div class="jy-char-hz hz">${U.esc(x.c)}</div><div class="jy-char-meta"><b>${U.esc(info(x.c).pinyin || '')}</b> ${U.esc(info(x.c).meaning || '')}${x.done ? ' ✓' : ''}</div></div>`;
+    // every card can be tapped to write that one character — learned or not
+    const card = (x) => `<button type="button" class="jy-char ${x.done ? 'done' : ''}" data-click="jy-write-one" data-arg="${U.esc(x.c)}" title="${x.done ? 'Write it again' : 'Write it'}"><div class="jy-char-hz hz">${U.esc(x.c)}</div><div class="jy-char-meta"><b>${U.esc(info(x.c).pinyin || '')}</b> ${U.esc(info(x.c).meaning || '')}${x.done ? ' ✓' : ''}</div></button>`;
     if (!cs.core.length) { /* only extras */ }
     return `<div class="box"><div class="box-title">✍️ Write ${cs.core.length ? 'these characters' : 'extra characters'}</div>
         <div class="box-sm">${cs.core.length ? 'The simplest characters of this unit. Master Wang shows you how, stroke by stroke; the test asks for these.' : 'Optional.'}</div>
         <div class="jy-chars">${cs.core.map(card).join('')}</div>
-        <div class="actions" style="margin-top:8px">${cs.coreDone ? '<span class="grow sub" style="align-self:center">All written ✓</span>' : `<button type="button" class="btn btn-primary grow" data-click="jy-write" data-arg="core">✍️ ${J.lessonIsFor(cs.coreLeft) ? 'Continue the lesson' : `Write ${Math.min(4, cs.coreLeft.length)} character${cs.coreLeft.length === 1 ? '' : 's'}`}</button>`}</div></div>
+        <div class="actions" style="margin-top:8px">${cs.coreDone ? `<span class="grow sub" style="align-self:center">All written ✓</span><button type="button" class="btn btn-ghost" data-click="jy-write" data-arg="core-again">✍️ ${J.lessonIsFor(u.core) ? 'Continue the lesson' : 'Write them again'}</button>` : `<button type="button" class="btn btn-primary grow" data-click="jy-write" data-arg="core">✍️ ${J.lessonIsFor(cs.coreLeft) ? 'Continue the lesson' : `Write ${Math.min(4, cs.coreLeft.length)} character${cs.coreLeft.length === 1 ? '' : 's'}`}</button>`}</div></div>
       ${cs.extra.length ? `<div class="box"><div class="box-title">➕ Also in this unit <span class="sub">(optional — not in the test)</span></div><div class="jy-chars">${cs.extra.map(card).join('')}</div>
-        ${cs.extraLeft.length ? `<div class="actions" style="margin-top:8px"><button type="button" class="btn btn-ghost grow" data-click="jy-write" data-arg="extra">✍️ ${J.lessonIsFor(cs.extraLeft) ? 'Continue the lesson' : `Write ${Math.min(4, cs.extraLeft.length)} more`}</button></div>` : '<div class="sub" style="margin-top:6px">All written ✓</div>'}</div>` : ''}
+        ${cs.extraLeft.length ? `<div class="actions" style="margin-top:8px"><button type="button" class="btn btn-ghost grow" data-click="jy-write" data-arg="extra">✍️ ${J.lessonIsFor(cs.extraLeft) ? 'Continue the lesson' : `Write ${Math.min(4, cs.extraLeft.length)} more`}</button></div>` : `<div class="actions" style="margin-top:8px"><span class="grow sub" style="align-self:center">All written ✓</span><button type="button" class="btn btn-ghost" data-click="jy-write" data-arg="extra-again">✍️ ${J.lessonIsFor(u.extra) ? 'Continue the lesson' : 'Write them again'}</button></div>`}</div>` : ''}
       <div class="actions">${cs.coreDone ? nextStepBtn(u, 'write') : `<button type="button" class="btn btn-ghost grow" data-click="jy-step" data-arg="use">Skip for now →</button>`}</div>`;
   }
 
@@ -301,9 +302,12 @@
   function revealEnd() { requestAnimationFrame(() => { const a = [...root().querySelectorAll('.jy > .actions')].pop(); if (a && MSC.panel && MSC.panel.revealBottom) MSC.panel.revealBottom(a); }); }
   A['jy-write'] = (which) => {
     const u = unit(), cs = J.charStatus(u);
-    const sess = J.startWriting(which === 'extra' ? cs.extraLeft : cs.coreLeft);
+    const chars = { core: cs.coreLeft, extra: cs.extraLeft, 'core-again': u.core, 'extra-again': u.extra }[which] || cs.coreLeft;
+    const sess = J.startWriting(chars);
     if (sess) MSC.writer.begin(sess);
   };
+  /** write one character of the unit (again) */
+  A['jy-write-one'] = (c) => { const u = unit(); if (!u || ![...u.core, ...u.extra].includes(c)) return; const sess = WR.lessonChars().includes(c) ? WR.continueSession() : J.startWriting([c]); if (sess) MSC.writer.begin(sess); };   // a lesson with it is under way: carry on with that
   A['jy-play'] = (slow) => { const q = cur(); if (!q) return; const t = q.say || (q.phrase && q.phrase.hanzi) || q.hanzi; const r = S.rate; if (slow === 'slow') S.rate = 0.55; say(t); S.rate = r; };
   A['jy-pick'] = (i) => {
     const q = cur(); if (!q || run.st.done) return; i = Number(i);

@@ -172,6 +172,18 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
     return /Continue the lesson/.test(label) && MSC.writing.lessonChars().join('') === before;
   }));
   await m.evaluate(() => MSC.writing.abandonLesson(true));
+  ok('learned characters can be written again: “Write them again”, and every card is tappable', await m.evaluate(() => {
+    const u = MSC.journey.unit('l1u4');
+    [...u.core, ...u.extra].forEach((c) => { MSC.state.writing.mastered[c] = { last: Date.now() }; }); MSC.emit('writing-changed');
+    MSC.actions['jy-step']('write');
+    const again = document.querySelector('[data-click="jy-write"][data-arg="core-again"]');
+    const cards = document.querySelectorAll('button.jy-char[data-click="jy-write-one"]').length;
+    MSC.actions['jy-write']('core-again'); const a = MSC.writing.lessonChars().slice().sort().join('');
+    MSC.writing.abandonLesson(true); document.querySelector('[data-click="writer-close"]') && document.querySelector('[data-click="writer-close"]').click();
+    MSC.actions['jy-write-one'](u.extra[0]); const b = MSC.writing.lessonChars().join('');
+    MSC.writing.abandonLesson(true); document.querySelector('[data-click="writer-close"]') && document.querySelector('[data-click="writer-close"]').click();
+    return !!again && /Write them again/.test(again.textContent) && !!document.querySelector('[data-arg="extra-again"]') && cards === u.core.length + u.extra.length && a === u.core.slice().sort().join('') && b === u.extra[0];
+  }));
 
   console.log('— staying inside the unit');
   ok('every exercise of every unit uses only that unit’s own sentences', await m.evaluate(() => MSC.data.journey.units.filter((u) => u.ready !== false).every((u) => {

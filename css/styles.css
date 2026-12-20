@@ -624,3 +624,4 @@ body.practice-open { overflow: hidden; }
 .jy-chip.on { border-color: #ea580c; background: #fff7ed; box-shadow: inset 0 0 0 1px #ea580c; }
 .jy-chip.missed { border-style: dashed; border-color: #16a34a; }
 .jy-dlg-more { display: flex; justify-content: flex-end; margin-top: -4px; }
+button.jy-char { font: inherit; color: inherit; cursor: pointer; } button.jy-char:hover { border-color: #fbbf24; }

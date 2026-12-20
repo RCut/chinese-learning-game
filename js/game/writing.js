@@ -128,13 +128,15 @@
 
   WR.hasLesson = () => !!st().lesson;
   /** Leave a lesson in progress (not the tutorial) so a new set of characters can be chosen. Nothing is added to the wall. */
-  WR.abandonLesson = () => {
+  WR.abandonLesson = (force = false) => {             // force: also drop an unfinished tutorial
     const L = st().lesson;
-    if (!L || L.kind !== 'lesson') return false;
+    if (!L || (L.kind !== 'lesson' && !force)) return false;
     st().lesson = null; st().offer = null; save();
     return true;
   };
   WR.lessonProgress = () => { const L = st().lesson; return L ? { done: L.mastered.length, total: L.chars.length, kind: L.kind } : null; };
+  /** the characters of the lesson in progress ([] if none) */
+  WR.lessonChars = () => (st().lesson ? st().lesson.chars.slice() : []);
   WR.continueSession = () => (st().lesson ? lessonSession() : null);
 
   WR.startTutorial = () => {

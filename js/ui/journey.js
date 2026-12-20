@@ -121,9 +121,9 @@
     return `<div class="box"><div class="box-title">✍️ Write ${cs.core.length ? 'these characters' : 'extra characters'}</div>
         <div class="box-sm">${cs.core.length ? 'The simplest characters of this unit. Master Wang shows you how, stroke by stroke; the test asks for these.' : 'Optional.'}</div>
         <div class="jy-chars">${cs.core.map(card).join('')}</div>
-        <div class="actions" style="margin-top:8px">${cs.coreDone ? '<span class="grow sub" style="align-self:center">All written ✓</span>' : `<button type="button" class="btn btn-primary grow" data-click="jy-write" data-arg="core">✍️ ${WR.hasLesson() ? 'Continue the lesson' : `Write ${Math.min(4, cs.coreLeft.length)} character${cs.coreLeft.length === 1 ? '' : 's'}`}</button>`}</div></div>
+        <div class="actions" style="margin-top:8px">${cs.coreDone ? '<span class="grow sub" style="align-self:center">All written ✓</span>' : `<button type="button" class="btn btn-primary grow" data-click="jy-write" data-arg="core">✍️ ${J.lessonIsFor(cs.coreLeft) ? 'Continue the lesson' : `Write ${Math.min(4, cs.coreLeft.length)} character${cs.coreLeft.length === 1 ? '' : 's'}`}</button>`}</div></div>
       ${cs.extra.length ? `<div class="box"><div class="box-title">➕ Also in this unit <span class="sub">(optional — not in the test)</span></div><div class="jy-chars">${cs.extra.map(card).join('')}</div>
-        ${cs.extraLeft.length ? `<div class="actions" style="margin-top:8px"><button type="button" class="btn btn-ghost grow" data-click="jy-write" data-arg="extra">✍️ Write ${Math.min(4, cs.extraLeft.length)} more</button></div>` : '<div class="sub" style="margin-top:6px">All written ✓</div>'}</div>` : ''}
+        ${cs.extraLeft.length ? `<div class="actions" style="margin-top:8px"><button type="button" class="btn btn-ghost grow" data-click="jy-write" data-arg="extra">✍️ ${J.lessonIsFor(cs.extraLeft) ? 'Continue the lesson' : `Write ${Math.min(4, cs.extraLeft.length)} more`}</button></div>` : '<div class="sub" style="margin-top:6px">All written ✓</div>'}</div>` : ''}
       <div class="actions">${cs.coreDone ? nextStepBtn(u, 'write') : `<button type="button" class="btn btn-ghost grow" data-click="jy-step" data-arg="use">Skip for now →</button>`}</div>`;
   }
 

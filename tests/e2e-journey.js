@@ -149,6 +149,26 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   ok('tapping again closes it', await m.evaluate(() => !document.querySelector('.jy-tip-card')));
   ok('a tip appears only once its line is shown', await m.evaluate(() => { const u = MSC.journey.unit('l1u1'); const i = u.tips.findIndex((t) => true); MSC.journeyUI.render(); return document.querySelectorAll('.jy-tip-btn').length === 3; }));
 
+  console.log('— writing lessons belong to their unit');
+  ok('an unfinished lesson from another unit is dropped: Write starts this unit’s characters', await m.evaluate(() => {
+    MSC.writing.abandonLesson(true);
+    MSC.writing.startLesson(['要', '茶']);                         // half-done café lesson (as from Master Wang or unit 3)
+    MSC.actions['jy-open']('l1u4'); MSC.actions['jy-step']('write');
+    const label = document.querySelector('[data-click="jy-write"][data-arg="core"]').textContent;
+    const u = MSC.journey.unit('l1u4'), cs = MSC.journey.charStatus(u);
+    const sess = MSC.journey.startWriting(cs.coreLeft);
+    const chars = MSC.writing.lessonChars();
+    return !/Continue/.test(label) && !!sess && chars.length > 0 && chars.every((c) => u.core.includes(c)) && !chars.includes('要');
+  }));
+  ok('…while this unit’s own unfinished lesson is continued', await m.evaluate(() => {
+    MSC.actions['jy-step']('write');
+    const label = document.querySelector('[data-click="jy-write"][data-arg="core"]').textContent;
+    const before = MSC.writing.lessonChars().join('');
+    MSC.journey.startWriting(MSC.journey.charStatus(MSC.journey.unit('l1u4')).coreLeft);
+    return /Continue the lesson/.test(label) && MSC.writing.lessonChars().join('') === before;
+  }));
+  await m.evaluate(() => MSC.writing.abandonLesson(true));
+
   console.log('— staying inside the unit');
   ok('every exercise of every unit uses only that unit’s own sentences', await m.evaluate(() => MSC.data.journey.units.filter((u) => u.ready !== false).every((u) => {
     const mine = new Set(MSC.journey.sentences(u).map((x) => x.hanzi));

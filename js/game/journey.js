@@ -67,9 +67,11 @@
     return { core, extra, coreDone: core.every((x) => x.done), coreLeft: core.filter((x) => !x.done).map((x) => x.c), extraLeft: extra.filter((x) => !x.done).map((x) => x.c) };
   };
   J.checkWrite = (u) => { if (J.charStatus(u).coreDone) J.markStep(u.id, 'write'); };
-  /** begin (or continue) a writing lesson with these characters */
+  /** is the unfinished writing lesson (if any) made of these characters? Only then does Write continue it */
+  J.lessonIsFor = (chars) => { const L = WR.lessonChars(); return L.length > 0 && L.every((c) => chars.includes(c)); };
+  /** continue this unit's unfinished lesson, or drop any other unfinished one (another unit's, Master Wang's) and start fresh */
   J.startWriting = (chars) => {
-    if (WR.hasLesson()) return WR.continueSession();
+    if (WR.hasLesson()) { if (J.lessonIsFor(chars)) return WR.continueSession(); WR.abandonLesson(true); }
     if (!chars.length) return null;
     return WR.startLesson(chars.slice(0, MSC.data.writing.lessonSize));
   };

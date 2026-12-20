@@ -60,7 +60,7 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   ok('new words are shown as cards under the line that introduces them', newCards >= 2, String(newCards));
   const nLines = await p.evaluate(() => MSC.journey.unit('l1u1').scene.length);
   for (let i = 1; i < nLines; i++) { await p.click('[data-click="jy-more"]'); await p.waitForTimeout(50); }
-  ok('at the end: the grammar box and "Continue to Listen" under the scene', !!(await p.$('.jy-grammar')) && /Continue to Listen/.test(await text(p)));
+  ok('at the end: the grammar box, then the first conversation', !!(await p.$('.jy-grammar')) && (await p.$$('.jy-dlg')).length === 1);
   ok('…the unit\'s words are in the notebook now', await p.evaluate(() => MSC.journey.unit('l1u1').words.every((w) => MSC.vocab.has(w))));
   ok('…and the Meet step is done', await p.evaluate(() => MSC.journey.stepDone('l1u1', 'meet')));
 
@@ -139,7 +139,7 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   console.log('— 💡 tips');
   ok('every ready unit has 1–3 tips', await m.evaluate(() => MSC.data.journey.units.filter((u) => u.ready !== false).every((u) => (u.tips || []).length >= 1 && u.tips.length <= 3)));
   await m.evaluate(() => { MSC.actions['jy-open']('l1u1'); MSC.actions['jy-step']('meet'); for (let i = 0; i < 9; i++) MSC.actions['jy-more'](); }); await m.waitForTimeout(150);
-  ok('the tip buttons show under the whole scene', await m.evaluate(() => document.querySelectorAll('.jy-tip-btn').length === 3));
+  ok('the scene’s tip buttons show under the whole scene', await m.evaluate(() => document.querySelectorAll('.jy-tip-btn').length === 2));
   ok('tips start closed', await m.evaluate(() => !document.querySelector('.jy-tip-card')));
   await m.click('.jy-tip-btn'); await m.waitForTimeout(100);
   ok('tapping a tip opens its card with examples', await m.evaluate(() => { const c = document.querySelector('.jy-tip-card'); return !!c && /是/.test(c.textContent); }));
@@ -147,7 +147,11 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   ok('opening a tip does not add words to the notebook', await m.evaluate(() => !MSC.vocab.has('吃了吗') ));
   await m.click('.jy-tip-btn.on'); await m.waitForTimeout(100);
   ok('tapping again closes it', await m.evaluate(() => !document.querySelector('.jy-tip-card')));
-  ok('a tip appears only once its line is shown', await m.evaluate(() => { const u = MSC.journey.unit('l1u1'); const i = u.tips.findIndex((t) => true); MSC.journeyUI.render(); return document.querySelectorAll('.jy-tip-btn').length === 3; }));
+  ok('a tip about a word only a conversation uses (你好吗) appears with that conversation', await m.evaluate(() => {
+    const first = [...document.querySelectorAll('.jy-dlg .jy-tip-btn')].length;
+    MSC.actions['jy-dlg-next'](); const second = [...document.querySelectorAll('.jy-dlg:last-of-type .jy-tip-btn, .jy-dlg .jy-tip-btn')].length;
+    return first === 0 && second === 1 && /你好吗/.test(document.querySelector('.jy-dlg .jy-tip-btn').textContent);
+  }));
 
   console.log('— staying inside the unit');
   ok('every exercise of every unit uses only that unit’s own sentences', await m.evaluate(() => MSC.data.journey.units.filter((u) => u.ready !== false).every((u) => {
@@ -162,9 +166,13 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   ok('the Use step and the test each have a dialogue question', await m.evaluate(() => { const u = MSC.journey.unit('l1u3'); return ['use', 'test'].every((st) => MSC.journey.questions(u, st).some((q) => q.type === 'dialogue')); }));
   ok('a test has 10 questions', await m.evaluate(() => MSC.data.journey.units.filter((u) => u.ready !== false).every((u) => MSC.journey.questions(u, 'test').length === 10)));
 
-  console.log('— overheard dialogues');
+  console.log('— more conversations');
   await m.evaluate(() => { MSC.actions['jy-open']('l1u3'); MSC.actions['jy-step']('meet'); for (let i = 0; i < 9; i++) MSC.actions['jy-more'](); }); await m.waitForTimeout(150);
-  ok('after the scene, Meet shows the unit’s dialogues with speakers', await m.evaluate(() => document.querySelectorAll('.jy-dlg').length === 2 && /Xiao Hong/.test(document.querySelector('.jy-dlg').textContent)));
+  ok('after the scene the first conversation appears by itself (one only), with speakers and “1 of 2”', await m.evaluate(() => document.querySelectorAll('.jy-dlg').length === 1 && /Xiao Hong/.test(document.querySelector('.jy-dlg').textContent) && /More conversations · 1 of 2/.test(document.querySelector('.jy-dlg').textContent) && !/Overheard/i.test(document.body.innerText)));
+  ok('…a small Next sits right under it, and there is no Continue yet, no nav panel', await m.evaluate(() => { const b = document.querySelector('.jy-dlg-more [data-click="jy-dlg-next"]'); return !!b && !b.classList.contains('btn-primary') && document.querySelector('.jy-dlg').nextElementSibling === b.parentElement && !document.querySelector('.btn-primary[data-click="jy-step"][data-arg="listen"]') && !/Previous/.test(document.body.innerText); }));
+  await m.click('[data-click="jy-dlg-next"]'); await m.waitForTimeout(100);
+  ok('Next brings the second conversation below the first, and the Next button is gone', await m.evaluate(() => document.querySelectorAll('.jy-dlg').length === 2 && /2 of 2/.test(document.querySelectorAll('.jy-dlg')[1].textContent) && !document.querySelector('[data-click="jy-dlg-next"]')));
+  ok('after the last conversation the button continues to Listen', await m.evaluate(() => !!document.querySelector('.btn-primary[data-click="jy-step"][data-arg="listen"]')));
   await fits('Meet with dialogues');
 
   console.log('— blurred translations and peeking');

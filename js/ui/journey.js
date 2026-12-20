@@ -7,7 +7,7 @@
   const U = MSC.util, D = MSC.dict, S = MSC.state, J = MSC.journey, UI = MSC.ui, WR = MSC.writing;
   const JU = (MSC.journeyUI = {});
   const STEP_LABEL = { meet: ['👋', 'Meet'], listen: ['🎧', 'Listen'], say: ['🗣️', 'Say'], write: ['✍️', 'Write'], use: ['🔁', 'Use'], test: ['📝', 'Test'] };
-  let view = 'path', uid = null, step = 'meet', meetI = 1, run = null, last = null;
+  let view = 'path', uid = null, step = 'meet', meetI = 1, dlgN = 1, run = null, last = null;   // dlgN: how many of the unit's conversations Meet shows so far
   const root = () => document.getElementById('journey-root');
   const shown = () => { const v = document.getElementById('view-journey'); return v && !v.classList.contains('hidden'); };
   const unit = () => J.unit(uid);
@@ -77,11 +77,12 @@
     return `<div class="jy-tip"><button type="button" class="btn btn-ghost btn-sm jy-tip-btn ${on ? 'on' : ''}" data-click="jy-tip" data-arg="${U.esc(k)}">💡 ${UI.zhInline(t.title)}</button>${on ? tipCard(u, t) : ''}</div>`;
   }).join('');
 
-  /** a short overheard conversation: tap ▶ to hear it all; translations stay blurred until tapped */
+  /** one of the unit's short extra conversations (the same words in another everyday situation): ▶ plays it all */
   const speaker = (who) => `<span class="jy-who"><b class="hz">${U.esc(who)}</b> ${U.esc(D.sentencePinyin(who))} <em>· ${U.esc((J.speakers || {})[who] || '')}</em></span>`;
   function dialogueCard(u, d, di) {
     const lines = d.lines.map((l, k) => `<div class="jy-dline">${speaker(l.who)}${UI.sentence(l, { size: 'md', discover: false })}${tipsFor(u, `${di}:${k}`)}</div>`).join('');
-    return `<div class="box jy-dlg"><div class="jy-dlg-head"><b>${U.esc(d.title)}</b><button type="button" class="btn btn-ghost btn-sm" data-click="jy-dlg-play" data-arg="${di}">▶ Play</button></div>${lines}</div>`;
+    const n = (u.dialogues || []).length;
+    return `<div class="box jy-dlg"><div class="jy-dlg-head"><div><div class="kicker">More conversations · ${di + 1} of ${n}</div><b>${U.esc(d.title)}</b></div><button type="button" class="btn btn-ghost btn-sm" data-click="jy-dlg-play" data-arg="${di}">▶ Play</button></div>${lines}</div>`;
   }
 
   function meetView(u) {
@@ -95,8 +96,13 @@
     const done = meetI >= u.scene.length;
     const g = u.grammar;
     const grammar = done ? `<div class="box amber jy-grammar"><div class="kicker" style="color:#92400e">Grammar</div><b>${UI.zhInline(g.title)}</b><div class="box-sm">${UI.zhInline(g.text)}</div>${(g.examples || []).map((x) => UI.sentence(x, { size: 'md', discover: false })).join('')}</div>` : '';
-    const dlgs = done && (u.dialogues || []).length ? `<div class="jy-dlgs"><div class="kicker">Overheard · the same words, somewhere else</div>${u.dialogues.map((d, di) => dialogueCard(u, d, di)).join('')}</div>` : '';
-    return `${lines}${grammar}${dlgs}<div class="actions">${done ? nextStepBtn(u, 'meet') : `<button type="button" class="btn btn-primary grow" data-click="jy-more">${meetI === 1 ? 'Next →' : 'Next →'}</button>`}</div>`;
+    // after the scene the unit's conversations follow one after another: the first one appears by itself,
+    // a small Next under the newest one brings the next (and goes away); Continue comes after the last one
+    const ds = u.dialogues || [], shownN = Math.min(dlgN, ds.length);
+    const more = shownN < ds.length ? '<div class="jy-dlg-more"><button type="button" class="btn btn-ghost btn-sm" data-click="jy-dlg-next">Next →</button></div>' : '';
+    const dlgs = done && ds.length ? `<div class="jy-dlgs">${ds.slice(0, shownN).map((d, k) => dialogueCard(u, d, k)).join('')}${more}</div>` : '';
+    const next = !done ? '<button type="button" class="btn btn-primary grow" data-click="jy-more">Next →</button>' : more ? '' : nextStepBtn(u, 'meet');
+    return `${lines}${grammar}${dlgs}<div class="actions">${next}</div>`;
   }
 
   const intro = (u, s) => {
@@ -272,13 +278,13 @@
   const A = MSC.actions;
   A['jy-open'] = (id) => {
     const u = J.unit(id); if (!J.ready(u)) return;
-    uid = id; step = J.passed(id) ? 'meet' : J.nextStep(u); view = 'unit'; run = null;
+    uid = id; step = J.passed(id) ? 'meet' : J.nextStep(u); view = 'unit'; run = null; dlgN = 1;
     meetI = J.stepDone(id, 'meet') ? u.scene.length : 1;
     render(); top();
     if (step === 'meet' && !J.stepDone(id, 'meet')) introduceLine();
   };
   A['jy-path'] = () => { view = 'path'; run = null; render(); top(); };
-  A['jy-step'] = (s) => { if (!uid) return; step = s; view = 'unit'; run = null; if (s === 'meet') meetI = J.stepDone(uid, 'meet') ? unit().scene.length : Math.max(1, meetI); render(); top(); };
+  A['jy-step'] = (s) => { if (!uid) return; step = s; view = 'unit'; run = null; if (s === 'meet') { meetI = J.stepDone(uid, 'meet') ? unit().scene.length : Math.max(1, meetI); dlgN = 1; } render(); top(); };
   A['jy-start'] = (s) => { if (!uid) return; step = s; begin(s, s === 'test', false); };
   A['jy-testout'] = (id) => { uid = id; step = 'test'; begin('test', true, true); };
   A['jy-quit'] = () => { run = null; view = 'unit'; render(); };
@@ -311,6 +317,11 @@
   /** with an id: show that one translation; without: show them all */
   A['jy-peek'] = (id) => { const q = cur(), st = run && run.st; if (!q || st.done) return; st.peeked = true; if (id) st.open.add(id); else st.all = true; render(); };
   A['jy-toggle'] = (i) => { const q = cur(), st = run && run.st; if (!q || !q.multi || st.done) return; i = Number(i); if (st.wrong.includes(i)) return; if (st.sel.has(i)) st.sel.delete(i); else st.sel.add(i); st.msg = ''; render(); };
+  A['jy-dlg-next'] = () => {
+    const u = unit(); if (!u) return;
+    dlgN = Math.min(dlgN + 1, (u.dialogues || []).length); render();
+    requestAnimationFrame(() => { const c = [...root().querySelectorAll('.jy-dlg')].pop(); if (!c) return; const h = document.querySelector('.app-header'); window.scrollTo({ top: Math.max(0, c.getBoundingClientRect().top + window.scrollY - (h ? h.offsetHeight : 0) - 8), behavior: 'smooth' }); });
+  };
   A['jy-dlg-play'] = (di) => { const u = unit(), d = u && (u.dialogues || [])[Number(di)]; if (d) say(d.lines.map((l) => l.hanzi).join(' ')); };
   A['jy-hint'] = () => { const q = cur(); if (!q || run.st.done || run.exam) return; run.st.hint = Math.min(2, run.st.hint + 1); render(); };
   A['jy-check'] = () => {

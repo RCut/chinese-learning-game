@@ -605,7 +605,7 @@ body.practice-open { overflow: hidden; }
 .zi small { font-size: .62em; color: #6b7280; font-weight: 400; }
 .zi .zi-en { font-style: italic; opacity: .85; max-width: 9em; text-align: center; }
 
-/* journey: blurred translations you can peek at, and the short overheard dialogues */
+/* journey: blurred translations you can peek at, and the extra conversations (one at a time) */
 .jy-veil { transition: filter .15s; }
 .jy-veil:not(.open) { filter: blur(5px); cursor: pointer; user-select: none; -webkit-user-select: none; }
 .jy-gap-en { font-weight: 700; }
@@ -623,3 +623,4 @@ body.practice-open { overflow: hidden; }
 .jy-chips { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
 .jy-chip.on { border-color: #ea580c; background: #fff7ed; box-shadow: inset 0 0 0 1px #ea580c; }
 .jy-chip.missed { border-style: dashed; border-color: #16a34a; }
+.jy-dlg-more { display: flex; justify-content: flex-end; margin-top: -4px; }

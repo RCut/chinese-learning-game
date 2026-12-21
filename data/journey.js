@@ -78,8 +78,12 @@
             { who: '小王', hanzi: '我也很好。', english: 'I am well too.' } ],
             question: { english: 'How is Xiao Wang?', options: ['Well too', 'Not well', 'He does not say'] } },
         ],
-        grammar: { title: 'Questions with 吗 and 呢, and 是 / 不是', text: 'Put 吗 at the end of a statement to make a yes/no question. 呢 bounces a question back: 你呢？ = “and you?”. 是 is “to be” — say 不是 for “am not / is not”.',
+        grammar: [
+          { title: 'Questions with 吗 and 呢, and 是 / 不是', text: 'Put 吗 at the end of a statement to make a yes/no question. 呢 bounces a question back: 你呢？ = “and you?”. 是 is “to be” — say 不是 for “am not / is not”.',
           examples: [{ hanzi: '你是老师吗？', english: 'Are you a teacher?' }, { hanzi: '我不是老师。', english: 'I am not a teacher.' }, { hanzi: '我是学生，你呢？', english: 'I am a student, and you?' }] },
+          { title: '我朋友 — “my friend”, with nothing in between', text: 'To say “my friend” or “my teacher”, put 我 straight in front: 我朋友, 我老师. Chinese needs no extra word for people close to you (a longer word, 的, comes later, in the next unit). 她, 他 and 你 work the same way.',
+          examples: [{ hanzi: '她是我朋友。', english: 'She is my friend.' }, { hanzi: '他是我老师。', english: 'He is my teacher.' }, { hanzi: '我朋友是学生。', english: 'My friend is a student.' }] }
+        ],
         tips: [
           { about: '不', title: 'No word for “yes” and “no”', text: 'Answer with the verb of the question: 你是老师吗？ — 是。/ 不是。 Before a 4th tone, 不 is said bú (不是 → bú shì).',
             examples: [{ hanzi: '你是学生吗？', english: 'Are you a student?' }, { hanzi: '是。', english: 'Yes (I am).' }, { hanzi: '不是。', english: 'No (I am not).' }] },

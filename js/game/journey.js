@@ -136,15 +136,15 @@
     },
     /** an overheard dialogue: listen (or read), then answer a question about it in English */
     dialogue(d) {
-      const say = d.lines.map((l) => l.hanzi).join(' '), hz = d.lines.map((l) => l.hanzi).join('');
+      const say = d.lines.map((l) => l.hanzi).join(' ');
       if (d.pick && (!d.question || Math.random() < 0.5)) {        // several right answers: tap every item that fits
         const options = U.shuffle([...d.pick.right, ...d.pick.wrong]);
         const answer = d.pick.right.map((w) => options.indexOf(w));
-        return { type: 'dialogue', multi: true, key: d.title, dialogue: d, say, prompt: d.pick.english, options, answer, scored: false, reveal: { hanzi: hz, english: d.pick.right.map((w) => `${w} ${short(w)}`).join(' · ') } };
+        return { type: 'dialogue', multi: true, key: d.title, dialogue: d, say, prompt: d.pick.english, options, answer, scored: false, reveal: { hanzi: d.pick.right.join('、'), english: d.pick.right.map(short).join(' · '), say } };   // just the answer — not the whole dialogue again
       }
       const right = d.question.options[0];
       const options = U.shuffle(d.question.options.slice());
-      return { type: 'dialogue', key: d.title, dialogue: d, say: d.lines.map((l) => l.hanzi).join(' '), prompt: d.question.english, options, answer: options.indexOf(right), scored: false, reveal: { hanzi: d.lines.map((l) => l.hanzi).join(''), english: right } };
+      return { type: 'dialogue', key: d.title, dialogue: d, say: d.lines.map((l) => l.hanzi).join(' '), prompt: d.question.english, options, answer: options.indexOf(right), scored: false, reveal: { hanzi: '', english: right, say } };
     },
     char(c, u) {
       const info = WR.info(c);

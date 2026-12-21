@@ -177,12 +177,32 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
     [...u.core, ...u.extra].forEach((c) => { MSC.state.writing.mastered[c] = { last: Date.now() }; }); MSC.emit('writing-changed');
     MSC.actions['jy-step']('write');
     const again = document.querySelector('[data-click="jy-write"][data-arg="core-again"]');
-    const cards = document.querySelectorAll('button.jy-char[data-click="jy-write-one"]').length;
+    const cards = document.querySelectorAll('button.jy-char[data-click="jy-write-one"]').length + document.querySelectorAll('button.jy-char[data-click="jy-extra-toggle"]').length;
     MSC.actions['jy-write']('core-again'); const a = MSC.writing.lessonChars().slice().sort().join('');
     MSC.writing.abandonLesson(true); document.querySelector('[data-click="writer-close"]') && document.querySelector('[data-click="writer-close"]').click();
-    MSC.actions['jy-write-one'](u.extra[0]); const b = MSC.writing.lessonChars().join('');
+    MSC.actions['jy-extra-toggle'](u.extra[0]); const btn = document.querySelector('[data-click="jy-write"][data-arg="picked"]'); MSC.actions['jy-write']('picked'); const b = MSC.writing.lessonChars().join('');
     MSC.writing.abandonLesson(true); document.querySelector('[data-click="writer-close"]') && document.querySelector('[data-click="writer-close"]').click();
-    return !!again && /Write them again/.test(again.textContent) && !!document.querySelector('[data-arg="extra-again"]') && cards === u.core.length + u.extra.length && a === u.core.slice().sort().join('') && b === u.extra[0];
+    return !!again && /Write them again/.test(again.textContent) && !!btn && cards === u.core.length + u.extra.length && a === u.core.slice().sort().join('') && b === u.extra[0];
+  }));
+
+  console.log('— optional characters: multiselect, and the skipped ones stay marked');
+  ok('optional characters have no “continue / learn next” buttons: tick them, then a button appears', await m.evaluate(() => {
+    const u = MSC.journey.unit('l1u4'); MSC.state.writing.mastered = {}; MSC.emit('writing-changed'); MSC.writing.abandonLesson(true);
+    MSC.actions['jy-open']('l1u4'); MSC.actions['jy-step']('write');
+    const box = () => document.querySelector('.jy-extras');
+    const none = !box().querySelector('[data-click="jy-write"]') && !box().querySelector('.btn');
+    MSC.actions['jy-extra-toggle'](u.extra[0]); const one = box().querySelectorAll('.jy-char.sel').length === 1 && /Write 1 selected/.test(box().textContent);
+    MSC.actions['jy-extra-toggle'](u.extra[1]); const two = /Write 2 selected/.test(box().textContent);
+    MSC.actions['jy-extra-toggle'](u.extra[0]); MSC.actions['jy-extra-toggle'](u.extra[1]); const gone = !box().querySelector('.btn');
+    return none && one && two && gone;
+  }));
+  ok('skipped optional characters are flagged on the Write tab and the path — also after the test', await m.evaluate(() => {
+    const u = MSC.journey.unit('l1u4'); MSC.state.journey.units.l1u4 = { steps: { meet: 1, listen: 1, say: 1, write: 1, use: 1 }, passed: true, best: 90, tries: 1 };
+    u.core.forEach((c) => { MSC.state.writing.mastered[c] = { last: Date.now() }; }); MSC.emit('writing-changed');
+    MSC.actions['jy-open']('l1u4');
+    const tab = !!document.querySelector('.jy-step[data-arg="write"] .jy-step-flag');
+    MSC.actions['jy-path']();
+    return tab && /optional character/.test(document.querySelector('.jy-unit.passed .jy-skipped').textContent);
   }));
 
   console.log('— staying inside the unit');

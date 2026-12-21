@@ -18,16 +18,17 @@
 
   // ───────────── the path ─────────────
   /** optional characters of a unit that are not written yet — shown on the path and the Write tab, even after the test is passed */
-  const skippedN = (u) => (J.ready(u) && u.extra.length ? J.charStatus(u).extraLeft.length : 0);
-  const skippedTag = (u) => { const n = skippedN(u); return n ? `<div class="jy-skipped" title="Optional characters you have not written yet">✍️ ${n} optional character${n === 1 ? '' : 's'} left</div>` : ''; };
+  const skippedN = (u) => (J.ready(u) && J.passed(u.id) && u.extra.length ? J.charStatus(u).extraLeft.length : 0);   // only once the unit is passed
+  /** the same small badge on the path and inside the unit: 字 and how many optional characters are still unwritten */
+  const skippedBadge = (u) => { const n = skippedN(u); return n ? `<span class="jy-skipped" title="${n} optional character${n === 1 ? '' : 's'} not written yet" aria-label="${n} optional characters left"><span class="hz">字</span>${n}</span>` : ''; };
   const dots = (u) => { const st = J.state(u.id); return ['meet', 'listen', 'say', 'write', 'use'].map((s) => `<i class="${st.passed || st.steps[s] ? 'on' : ''}"></i>`).join(''); };
   function unitCard(u, i, nextId) {
     const ready = J.ready(u), p = ready ? J.progress(u) : null;
     const status = !ready ? '<span class="jy-tag">Coming soon</span>' : p.passed ? `<span class="jy-tag ok">✓ Passed${p.best ? ` · ${p.best}%` : ''}</span>` : p.done ? `<span class="jy-tag">In progress · ${p.done}/5</span>` : u.id === nextId ? '<span class="jy-tag next">Next up</span>' : '';
-    return `<div class="jy-unit ${ready ? '' : 'soon'} ${u.id === nextId ? 'next' : ''} ${p && p.passed ? 'passed' : ''}">
+    return `<div class="jy-unit ${ready ? '' : 'soon'} ${u.id === nextId ? 'next' : ''} ${p && p.passed ? 'passed' : ''}">${ready ? skippedBadge(u) : ''}
       <div class="jy-num">${p && p.passed ? '✓' : i + 1}</div>
       <div class="jy-unit-main"><div class="jy-unit-title">${U.esc(u.title)} ${status}</div><div class="sub">${U.esc(u.blurb)}</div>
-        ${ready ? `<div class="jy-dots">${dots(u)}</div>${skippedTag(u)}` : ''}</div>
+        ${ready ? `<div class="jy-dots">${dots(u)}</div>` : ''}</div>
       ${ready ? `<div class="jy-unit-actions"><button type="button" class="btn ${u.id === nextId ? 'btn-primary' : 'btn-ghost'} btn-sm" data-click="jy-open" data-arg="${u.id}">${p.passed ? 'Review' : p.done ? 'Continue' : 'Start'}</button>${p.passed ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-click="jy-testout" data-arg="${u.id}" title="Take the test now. Pass it to skip the unit.">Test out</button>`}</div>` : ''}
     </div>`;
   }
@@ -46,7 +47,7 @@
   const header = (u) => `<div class="pane-head jy-head"><div class="row"><div class="avatar">${avatar(u.npc.id)}</div>
       <div><h3>${U.esc(u.title)} <span class="hz">(${U.esc(u.npc.hanzi)})</span></h3><div class="sub">${U.esc(u.goal)}</div></div></div>
     <div class="row"><button type="button" class="btn btn-ghost btn-sm" data-click="jy-path">☰ <span class="lbl">Path</span></button></div></div>`;
-  const stepper = (u) => `<div class="jy-steps">${J.STEPS.map((s) => `<button type="button" class="jy-step ${s === step ? 'on' : ''} ${J.stepDone(u.id, s) ? 'done' : ''}" data-click="jy-step" data-arg="${s}"><span>${J.stepDone(u.id, s) ? '✓' : STEP_LABEL[s][0]}</span><b>${STEP_LABEL[s][1]}</b>${s === 'write' && skippedN(u) ? '<i class="jy-step-flag" title="Optional characters left">●</i>' : ''}</button>`).join('')}</div>`;
+  const stepper = (u) => `<div class="jy-steps">${J.STEPS.map((s) => `<button type="button" class="jy-step ${s === step ? 'on' : ''} ${J.stepDone(u.id, s) ? 'done' : ''}" data-click="jy-step" data-arg="${s}"><span>${J.stepDone(u.id, s) ? '✓' : STEP_LABEL[s][0]}</span><b>${STEP_LABEL[s][1]}</b>${s === 'write' ? skippedBadge(u) : ''}</button>`).join('')}</div>`;
   const nextStepBtn = (u, from) => { const i = J.STEPS.indexOf(from); const nx = J.STEPS[i + 1]; return nx ? `<button type="button" class="btn btn-primary grow" data-click="jy-step" data-arg="${nx}">Continue to ${STEP_LABEL[nx][1]} →</button>` : ''; };
 
   const wordCard = (w) => { const e = D.get(w); if (!e) return ''; return `<button type="button" class="jy-word" data-say="${U.esc(w)}" title="Tap to hear"><span class="hz">${U.esc(S.displayMode === 1 ? e.pinyin : w)}</span>${S.displayMode === 3 ? '' : S.displayMode === 1 ? '' : `<small>${U.esc(e.pinyin)}</small>`}<em>${U.esc(J.short(w))}</em></button>`; };
@@ -132,7 +133,7 @@
         <div class="box-sm">${cs.core.length ? 'The simplest characters of this unit. Master Wang shows you how, stroke by stroke; the test asks for these.' : 'Optional.'}</div>
         <div class="jy-chars">${cs.core.map(card).join('')}</div>
         <div class="actions" style="margin-top:8px">${cs.coreDone ? `<span class="grow sub" style="align-self:center">All written ✓</span><button type="button" class="btn btn-ghost" data-click="jy-write" data-arg="core-again">✍️ ${J.lessonIsFor(u.core) ? 'Continue the lesson' : 'Write them again'}</button>` : `<button type="button" class="btn btn-primary grow" data-click="jy-write" data-arg="core">✍️ ${J.lessonIsFor(cs.coreLeft) ? 'Continue the lesson' : `Write ${Math.min(4, cs.coreLeft.length)} character${cs.coreLeft.length === 1 ? '' : 's'}`}</button>`}</div></div>
-      ${cs.extra.length ? `<div class="box jy-extras ${cs.extraLeft.length ? 'has-left' : ''}"><div class="box-title">➕ Also in this unit <span class="sub">(optional — not in the test)</span></div>
+      ${cs.extra.length ? `<div class="box jy-extras ${skippedN(u) ? 'has-left' : ''}"><div class="box-title">➕ Also in this unit <span class="sub">(optional — not in the test)</span></div>
         <div class="box-sm">${cs.extraLeft.length ? `${cs.extraLeft.length} not written yet — tap the ones you want to learn.` : 'All written ✓ — tap any to write it again.'}</div>
         <div class="jy-chars">${cs.extra.map((x) => card(x, true)).join('')}</div>
         ${extraSel.size ? `<div class="actions" style="margin-top:8px"><button type="button" class="btn btn-primary grow" data-click="jy-write" data-arg="picked">✍️ Write ${extraSel.size} selected</button></div>` : ''}</div>` : ''}

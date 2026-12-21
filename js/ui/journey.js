@@ -79,7 +79,7 @@
   };
   const tipsFor = (u, i) => (u.tips || []).filter((t) => tipLine(u, t) === i).map((t) => {
     const k = tipKey(u, t), on = openTips.has(k);
-    return `<div class="jy-tip"><button type="button" class="btn btn-ghost btn-sm jy-tip-btn ${on ? 'on' : ''}" data-click="jy-tip" data-arg="${U.esc(k)}">💡 ${UI.zhInline(t.title)}</button>${on ? tipCard(u, t) : ''}</div>`;
+    return `<div class="jy-tip"><button type="button" class="jy-tip-btn ${on ? 'on' : ''}" data-click="jy-tip" data-arg="${U.esc(k)}" aria-expanded="${on}"><span class="jy-tip-ico">💡</span><span class="jy-tip-title">${UI.zhInline(t.title)}</span><span class="jy-tip-chev" aria-hidden="true">${on ? '▴' : '▾'}</span></button>${on ? tipCard(u, t) : ''}</div>`;
   }).join('');
 
   /** one of the unit's short extra conversations (the same words in another everyday situation): ▶ plays it all */

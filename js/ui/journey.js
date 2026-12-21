@@ -7,6 +7,7 @@
   const U = MSC.util, D = MSC.dict, S = MSC.state, J = MSC.journey, UI = MSC.ui, WR = MSC.writing;
   const JU = (MSC.journeyUI = {});
   const STEP_LABEL = { meet: ['👋', 'Meet'], listen: ['🎧', 'Listen'], say: ['🗣️', 'Say'], write: ['✍️', 'Write'], use: ['🔁', 'Use'], test: ['📝', 'Test'] };
+  let extraSel = new Set();   // optional characters ticked in Write
   let view = 'path', uid = null, step = 'meet', meetI = 1, dlgN = 1, run = null, last = null;   // dlgN: how many of the unit's conversations Meet shows so far
   const root = () => document.getElementById('journey-root');
   const shown = () => { const v = document.getElementById('view-journey'); return v && !v.classList.contains('hidden'); };
@@ -16,6 +17,9 @@
   const top = () => { const h = document.querySelector('.app-header'); window.scrollTo({ top: Math.max(0, root().getBoundingClientRect().top + window.scrollY - (h ? h.offsetHeight : 0) - 8) }); };
 
   // ───────────── the path ─────────────
+  /** optional characters of a unit that are not written yet — shown on the path and the Write tab, even after the test is passed */
+  const skippedN = (u) => (J.ready(u) && u.extra.length ? J.charStatus(u).extraLeft.length : 0);
+  const skippedTag = (u) => { const n = skippedN(u); return n ? `<div class="jy-skipped" title="Optional characters you have not written yet">✍️ ${n} optional character${n === 1 ? '' : 's'} left</div>` : ''; };
   const dots = (u) => { const st = J.state(u.id); return ['meet', 'listen', 'say', 'write', 'use'].map((s) => `<i class="${st.passed || st.steps[s] ? 'on' : ''}"></i>`).join(''); };
   function unitCard(u, i, nextId) {
     const ready = J.ready(u), p = ready ? J.progress(u) : null;
@@ -23,7 +27,7 @@
     return `<div class="jy-unit ${ready ? '' : 'soon'} ${u.id === nextId ? 'next' : ''} ${p && p.passed ? 'passed' : ''}">
       <div class="jy-num">${p && p.passed ? '✓' : i + 1}</div>
       <div class="jy-unit-main"><div class="jy-unit-title">${U.esc(u.title)} ${status}</div><div class="sub">${U.esc(u.blurb)}</div>
-        ${ready ? `<div class="jy-dots">${dots(u)}</div>` : ''}</div>
+        ${ready ? `<div class="jy-dots">${dots(u)}</div>${skippedTag(u)}` : ''}</div>
       ${ready ? `<div class="jy-unit-actions"><button type="button" class="btn ${u.id === nextId ? 'btn-primary' : 'btn-ghost'} btn-sm" data-click="jy-open" data-arg="${u.id}">${p.passed ? 'Review' : p.done ? 'Continue' : 'Start'}</button>${p.passed ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-click="jy-testout" data-arg="${u.id}" title="Take the test now. Pass it to skip the unit.">Test out</button>`}</div>` : ''}
     </div>`;
   }
@@ -42,7 +46,7 @@
   const header = (u) => `<div class="pane-head jy-head"><div class="row"><div class="avatar">${avatar(u.npc.id)}</div>
       <div><h3>${U.esc(u.title)} <span class="hz">(${U.esc(u.npc.hanzi)})</span></h3><div class="sub">${U.esc(u.goal)}</div></div></div>
     <div class="row"><button type="button" class="btn btn-ghost btn-sm" data-click="jy-path">☰ <span class="lbl">Path</span></button></div></div>`;
-  const stepper = (u) => `<div class="jy-steps">${J.STEPS.map((s) => `<button type="button" class="jy-step ${s === step ? 'on' : ''} ${J.stepDone(u.id, s) ? 'done' : ''}" data-click="jy-step" data-arg="${s}"><span>${J.stepDone(u.id, s) ? '✓' : STEP_LABEL[s][0]}</span><b>${STEP_LABEL[s][1]}</b></button>`).join('')}</div>`;
+  const stepper = (u) => `<div class="jy-steps">${J.STEPS.map((s) => `<button type="button" class="jy-step ${s === step ? 'on' : ''} ${J.stepDone(u.id, s) ? 'done' : ''}" data-click="jy-step" data-arg="${s}"><span>${J.stepDone(u.id, s) ? '✓' : STEP_LABEL[s][0]}</span><b>${STEP_LABEL[s][1]}</b>${s === 'write' && skippedN(u) ? '<i class="jy-step-flag" title="Optional characters left">●</i>' : ''}</button>`).join('')}</div>`;
   const nextStepBtn = (u, from) => { const i = J.STEPS.indexOf(from); const nx = J.STEPS[i + 1]; return nx ? `<button type="button" class="btn btn-primary grow" data-click="jy-step" data-arg="${nx}">Continue to ${STEP_LABEL[nx][1]} →</button>` : ''; };
 
   const wordCard = (w) => { const e = D.get(w); if (!e) return ''; return `<button type="button" class="jy-word" data-say="${U.esc(w)}" title="Tap to hear"><span class="hz">${U.esc(S.displayMode === 1 ? e.pinyin : w)}</span>${S.displayMode === 3 ? '' : S.displayMode === 1 ? '' : `<small>${U.esc(e.pinyin)}</small>`}<em>${U.esc(J.short(w))}</em></button>`; };
@@ -122,14 +126,16 @@
     const cs = J.charStatus(u), info = (c) => WR.info(c) || {};
     if (!u.core.length && !u.extra.length) return `<div class="box"><div class="box-sm">No new characters in this unit — time to use what you have written.</div></div><div class="actions">${nextStepBtn(u, 'write')}</div>`;
     // every card can be tapped to write that one character — learned or not
-    const card = (x) => `<button type="button" class="jy-char ${x.done ? 'done' : ''}" data-click="jy-write-one" data-arg="${U.esc(x.c)}" title="${x.done ? 'Write it again' : 'Write it'}"><div class="jy-char-hz hz">${U.esc(x.c)}</div><div class="jy-char-meta"><b>${U.esc(info(x.c).pinyin || '')}</b> ${U.esc(info(x.c).meaning || '')}${x.done ? ' ✓' : ''}</div></button>`;
+    const card = (x, pick) => `<button type="button" class="jy-char ${x.done ? 'done' : ''} ${pick && extraSel.has(x.c) ? 'sel' : ''}" data-click="${pick ? 'jy-extra-toggle' : 'jy-write-one'}" data-arg="${U.esc(x.c)}" ${pick ? `aria-pressed="${extraSel.has(x.c)}"` : ''} title="${pick ? 'Tick to write it' : x.done ? 'Write it again' : 'Write it'}"><div class="jy-char-hz hz">${U.esc(x.c)}</div><div class="jy-char-meta"><b>${U.esc(info(x.c).pinyin || '')}</b> ${U.esc(info(x.c).meaning || '')}${x.done ? ' ✓' : ''}</div></button>`;
     if (!cs.core.length) { /* only extras */ }
     return `<div class="box"><div class="box-title">✍️ Write ${cs.core.length ? 'these characters' : 'extra characters'}</div>
         <div class="box-sm">${cs.core.length ? 'The simplest characters of this unit. Master Wang shows you how, stroke by stroke; the test asks for these.' : 'Optional.'}</div>
         <div class="jy-chars">${cs.core.map(card).join('')}</div>
         <div class="actions" style="margin-top:8px">${cs.coreDone ? `<span class="grow sub" style="align-self:center">All written ✓</span><button type="button" class="btn btn-ghost" data-click="jy-write" data-arg="core-again">✍️ ${J.lessonIsFor(u.core) ? 'Continue the lesson' : 'Write them again'}</button>` : `<button type="button" class="btn btn-primary grow" data-click="jy-write" data-arg="core">✍️ ${J.lessonIsFor(cs.coreLeft) ? 'Continue the lesson' : `Write ${Math.min(4, cs.coreLeft.length)} character${cs.coreLeft.length === 1 ? '' : 's'}`}</button>`}</div></div>
-      ${cs.extra.length ? `<div class="box"><div class="box-title">➕ Also in this unit <span class="sub">(optional — not in the test)</span></div><div class="jy-chars">${cs.extra.map(card).join('')}</div>
-        ${cs.extraLeft.length ? `<div class="actions" style="margin-top:8px"><button type="button" class="btn btn-ghost grow" data-click="jy-write" data-arg="extra">✍️ ${J.lessonIsFor(cs.extraLeft) ? 'Continue the lesson' : `Write ${Math.min(4, cs.extraLeft.length)} more`}</button></div>` : `<div class="actions" style="margin-top:8px"><span class="grow sub" style="align-self:center">All written ✓</span><button type="button" class="btn btn-ghost" data-click="jy-write" data-arg="extra-again">✍️ ${J.lessonIsFor(u.extra) ? 'Continue the lesson' : 'Write them again'}</button></div>`}</div>` : ''}
+      ${cs.extra.length ? `<div class="box jy-extras ${cs.extraLeft.length ? 'has-left' : ''}"><div class="box-title">➕ Also in this unit <span class="sub">(optional — not in the test)</span></div>
+        <div class="box-sm">${cs.extraLeft.length ? `${cs.extraLeft.length} not written yet — tap the ones you want to learn.` : 'All written ✓ — tap any to write it again.'}</div>
+        <div class="jy-chars">${cs.extra.map((x) => card(x, true)).join('')}</div>
+        ${extraSel.size ? `<div class="actions" style="margin-top:8px"><button type="button" class="btn btn-primary grow" data-click="jy-write" data-arg="picked">✍️ Write ${extraSel.size} selected</button></div>` : ''}</div>` : ''}
       <div class="actions">${cs.coreDone ? nextStepBtn(u, 'write') : `<button type="button" class="btn btn-ghost grow" data-click="jy-step" data-arg="use">Skip for now →</button>`}</div>`;
   }
 
@@ -141,6 +147,8 @@
 
   // ───────────── running exercises ─────────────
   const cur = () => run && run.qs[run.i];
+  /** the answer shown after a question: the sentence/word with its meaning — or, for a dialogue, just the answer (the dialogue is already on screen) */
+  const revealHtml = (q, size) => q.reveal.hanzi ? UI.sentence({ hanzi: q.reveal.hanzi, english: q.reveal.english }, { size, plain: true, discover: false }) : `<b>${U.esc(q.reveal.english)}</b>`;
   const label = (h) => UI.wordLabel(h, true);
   /** a word with its meaning underneath: in the journey you must always be able to connect a Chinese word to its translation */
   /**
@@ -152,7 +160,7 @@
   const glossed = (st, id, h) => `${UI.wordLabel(h, true)}${veil(st, id, J.short(h), 'jy-gloss')}`;
   const hasVeil = (q) => ['gap', 'build', 'dialogue', 'hear-words'].includes(q.type);
   function qBody(q, st) {
-    const fb = st.done ? `<div class="box ${st.ok ? 'green' : 'amber'} jy-fb"><b>${st.ok ? '✓ Right!' : (run.exam ? 'Not this time' : '✓ Got it')}</b>${st.ok && st.peeked ? `<span class="sub"> · 👀 peeked${run.exam ? ' — half a point' : ''}</span>` : ''}<div style="margin-top:4px">${UI.sentence({ hanzi: q.reveal.hanzi, english: q.reveal.english }, { size: 'md', plain: true, discover: false })}</div></div>` : (st.msg ? `<div class="pr-msg">${U.esc(st.msg)}</div>` : '');
+    const fb = st.done ? `<div class="box ${st.ok ? 'green' : 'amber'} jy-fb"><b>${st.ok ? '✓ Right!' : (run.exam ? 'Not this time' : '✓ Got it')}</b>${st.ok && st.peeked ? `<span class="sub"> · 👀 peeked${run.exam ? ' — half a point' : ''}</span>` : ''}<div style="margin-top:4px">${revealHtml(q, 'md')}</div></div>` : (st.msg ? `<div class="pr-msg">${U.esc(st.msg)}</div>` : '');
     let prompt = '', area = '';
     // several right answers: toggle chips, then Check
     const chip = (html, i) => {
@@ -224,7 +232,7 @@
     run.correct += pts;
     if (pts < 1) run.missed.push(q);
     J.record(q, { mistakes: ok ? st.mistakes : st.mistakes + 1, hint: ok ? Math.max(st.hint, st.peeked ? 1 : 0) : 3 });
-    if (q.reveal && (ok || run.exam)) say(q.reveal.hanzi);
+    if (q.reveal && (ok || run.exam)) say(q.reveal.say || q.reveal.hanzi);
     render();
   }
   function wrong(msg) { run.st.mistakes++; run.st.msg = msg; if (run.st.mistakes >= 2 && cur().type === 'build') run.st.hint = Math.max(run.st.hint, 1); render(); }
@@ -247,7 +255,7 @@
     const u = unit(), r = last;
     if (r.exam) {
       const nextUnit = J.units().filter((x) => J.ready(x)).find((x, i, a) => a[i - 1] && a[i - 1].id === u.id);
-      const miss = r.missed.map((q) => `<div class="jy-miss">${UI.sentence({ hanzi: q.reveal.hanzi, english: q.reveal.english }, { size: 'sm', plain: true, discover: false })}</div>`).join('');
+      const miss = r.missed.map((q) => `<div class="jy-miss">${revealHtml(q, 'sm')}</div>`).join('');
       return `<div class="jy stack">${header(u)}
         <div class="box ${r.res.passed ? 'green' : 'amber'}"><div class="box-title">${r.res.passed ? (r.skipped ? '✓ You tested out of this unit!' : '🎉 Unit passed!') : 'Not quite yet'}</div>
           <div class="jy-score">${r.res.pct}%</div><div class="box-sm">${fmt(r.correct)} of ${r.total} right first time · pass mark ${Math.round(J.PASS * 100)}%${r.res.first ? ' · +XP' : ''}</div></div>
@@ -278,7 +286,7 @@
   const A = MSC.actions;
   A['jy-open'] = (id) => {
     const u = J.unit(id); if (!J.ready(u)) return;
-    uid = id; step = J.passed(id) ? 'meet' : J.nextStep(u); view = 'unit'; run = null; dlgN = 1;
+    uid = id; step = J.passed(id) ? 'meet' : J.nextStep(u); view = 'unit'; run = null; dlgN = 1; extraSel = new Set();
     meetI = J.stepDone(id, 'meet') ? u.scene.length : 1;
     render(); top();
     if (step === 'meet' && !J.stepDone(id, 'meet')) introduceLine();
@@ -299,10 +307,12 @@
     if (meetI >= u.scene.length) J.markStep(u.id, 'meet');
   }
   function revealEnd() { requestAnimationFrame(() => { const a = [...root().querySelectorAll('.jy > .actions')].pop(); if (a && MSC.panel && MSC.panel.revealBottom) MSC.panel.revealBottom(a); }); }
+  A['jy-extra-toggle'] = (c) => { if (extraSel.has(c)) extraSel.delete(c); else extraSel.add(c); render(); };
   A['jy-write'] = (which) => {
     const u = unit(), cs = J.charStatus(u);
-    const chars = { core: cs.coreLeft, extra: cs.extraLeft, 'core-again': u.core, 'extra-again': u.extra }[which] || cs.coreLeft;
+    const chars = { core: cs.coreLeft, 'core-again': u.core, picked: u.extra.filter((c) => extraSel.has(c)) }[which] || cs.coreLeft;
     const sess = J.startWriting(chars);
+    if (which === 'picked') extraSel = new Set();
     if (sess) MSC.writer.begin(sess);
   };
   /** write one character of the unit (again) */

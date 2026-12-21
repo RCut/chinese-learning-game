@@ -601,9 +601,10 @@ body.practice-open { overflow: hidden; }
 .jy-gloss { display: block; font-size: 11px; font-weight: 600; color: #78716c; margin-top: 1px; }
 .tile-btn.jy-tile { display: inline-flex; flex-direction: column; align-items: center; }
 
-.zi { display: inline-flex; flex-direction: column; align-items: center; vertical-align: bottom; line-height: 1.15; margin: 0 1px; }
-.zi small { font-size: .62em; color: #6b7280; font-weight: 400; }
-.zi .zi-en { font-style: italic; opacity: .85; max-width: 9em; text-align: center; }
+.zi { display: inline; line-height: 1.5; margin: 0 1px; }
+.zi small { font-size: .82em; font-weight: 500; color: #0e7490; }      /* pinyin: teal */
+.zi small::before { content: ' '; }
+.zi .zi-en { font-style: italic; color: #7c3aed; font-weight: 500; }   /* meaning: violet, no brackets */
 
 /* journey: blurred translations you can peek at, and the extra conversations (one at a time) */
 .jy-veil { transition: filter .15s; }
@@ -621,7 +622,8 @@ body.practice-open { overflow: hidden; }
 .jy-who .zi { font-size: 1em; }
 .jy-dl-hz { font-size: 1.25em; }
 .jy-chips { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
-.jy-chip.on { border-color: #ea580c; background: #fff7ed; box-shadow: inset 0 0 0 1px #ea580c; }
+.popt.jy-chip:hover { border-color: #93c5fd; }
+.popt.jy-chip.on, .popt.jy-chip.on:hover, .popt.jy-chip.on:focus { border-color: #2563eb !important; background: #eff6ff !important; box-shadow: inset 0 0 0 1px #2563eb; }   /* picked, not checked yet: neutral blue, never the red of a wrong answer */
 .jy-chip.missed { border-style: dashed; border-color: #16a34a; }
 .jy-dlg-more { display: flex; justify-content: flex-end; margin-top: -4px; }
 button.jy-char { font: inherit; color: inherit; cursor: pointer; } button.jy-char:hover { border-color: #fbbf24; }
@@ -634,3 +636,10 @@ button.jy-char { font: inherit; color: inherit; cursor: pointer; } button.jy-cha
 .gram-list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
 .gram-level-title { margin: 6px 0 2px; }
 .gram-unit.is-locked h4 { color: #78716c; }
+
+/* optional characters left: visible on the path, the Write tab and the unit, even after the test */
+.jy-skipped { margin-top: 4px; font-size: 12px; font-weight: 600; color: #c2410c; }
+.jy-step-flag { position: absolute; top: 2px; right: 6px; font-size: 10px; color: #f97316; font-style: normal; }
+.jy-step { position: relative; }
+.jy-extras.has-left { border: 2px solid #fdba74; }
+button.jy-char.sel { outline: 3px solid #2563eb; background: #eff6ff; }

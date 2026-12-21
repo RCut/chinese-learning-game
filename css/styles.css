@@ -605,7 +605,7 @@ body.practice-open { overflow: hidden; }
 .jy-gloss { display: block; font-size: 11px; font-weight: 600; color: #78716c; margin-top: 1px; }
 .tile-btn.jy-tile { display: inline-flex; flex-direction: column; align-items: center; }
 
-.zi { display: inline; line-height: 1.5; margin: 0 1px; }
+.zi { display: inline; line-height: 1.5; margin: 0 1px; border-bottom: 1.5px dotted rgba(180,83,9,.55); cursor: pointer; }   /* dotted = press and hold for the meaning */
 .zi small { font-size: .82em; font-weight: 500; color: #0e7490; }      /* pinyin: teal */
 .zi small::before { content: ' '; }
 .zi .zi-en { font-style: italic; color: #7c3aed; font-weight: 500; }   /* meaning: violet, no brackets */

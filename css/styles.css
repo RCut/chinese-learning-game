@@ -455,7 +455,7 @@ button:disabled { cursor: default; }
 .pgap { font-size: 26px; font-weight: 700; text-align: center; letter-spacing: .04em; }
 .popts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .popt { padding: 12px 10px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font-size: 15px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.popt:hover { border-color: #fbbf24; } .popt.ok { border-color: #10b981; background: #ecfdf5; } .popt.bad { border-color: #f43f5e; background: #fff1f2; }
+@media (hover: hover) { .popt:hover { border-color: #93c5fd; } }   /* touch screens keep :hover after a tap — it must never look like a verdict */ .popt.ok { border-color: #10b981; background: #ecfdf5; } .popt.bad { border-color: #f43f5e; background: #fff1f2; }
 .popt small { font-size: 12px; font-weight: 600; color: #57534e; }
 .py-opt { font-size: 18px; }
 .pr-msg { min-height: 20px; font-size: 13px; font-weight: 700; text-align: center; color: #44403c; }
@@ -622,7 +622,6 @@ body.practice-open { overflow: hidden; }
 .jy-who .zi { font-size: 1em; }
 .jy-dl-hz { font-size: 1.25em; }
 .jy-chips { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
-.popt.jy-chip:hover { border-color: #93c5fd; }
 .popt.jy-chip.on, .popt.jy-chip.on:hover, .popt.jy-chip.on:focus { border-color: #2563eb !important; background: #eff6ff !important; box-shadow: inset 0 0 0 1px #2563eb; }   /* picked, not checked yet: neutral blue, never the red of a wrong answer */
 .jy-chip.missed { border-style: dashed; border-color: #16a34a; }
 .jy-dlg-more { display: flex; justify-content: flex-end; margin-top: -4px; }

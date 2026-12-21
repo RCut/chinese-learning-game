@@ -591,11 +591,11 @@ body.practice-open { overflow: hidden; }
 
 .jy-tip { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 /* a tip: a full-width yellow row with a line above and below and a chevron — hard to miss, inviting to open */
-.jy-tip-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; text-align: left; font: inherit; font-weight: 700; color: #78350f; background: #fde68a; border: 0; border-top: 2px solid #f59e0b; border-bottom: 2px solid #f59e0b; border-radius: 0; cursor: pointer; }
-.jy-tip-btn:hover, .jy-tip-btn.on { background: #fcd34d; }
-.jy-tip-ico { font-size: 20px; }
+.jy-tip-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; text-align: left; font: inherit; font-weight: 700; color: #78350f; background: #fef3c7; border: 1px solid #e9c46a; border-radius: 12px; cursor: pointer; }
+.jy-tip-btn:hover, .jy-tip-btn.on { background: #fde9a6; }
+.jy-tip-ico { font-size: 19px; }
 .jy-tip-title { flex: 1; min-width: 0; line-height: 1.5; }
-.jy-tip-chev { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #fffbeb; border: 1.5px solid #f59e0b; color: #b45309; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+.jy-tip-chev { flex: none; color: #b45309; font-size: 15px; }
 .jy-tip-card { align-self: stretch; display: flex; flex-direction: column; gap: 6px; }
 .jy-tip-ex { display: flex; gap: 8px; align-items: baseline; }
 .jy-tip-ex .mk { color: #15803d; font-weight: 700; }

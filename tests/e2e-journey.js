@@ -301,6 +301,16 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
     return st.exam && st.correct % 1 === 0.5;
   }));
 
+  console.log('— gap questions have exactly one fitting answer');
+  ok('gap options: no other word of the answer’s kind (so “她 / 你 + 是谁？” can never both be offered), always 4 options', await p.evaluate(() => {
+    for (const u of MSC.data.journey.units.filter((x) => x.ready !== false)) for (let k = 0; k < 6; k++) for (const q of MSC.journey.questions(u, 'use').concat(MSC.journey.questions(u, 'test'))) {
+      if (q.type !== 'gap') continue;
+      const pos = MSC.dict.get(q.blank).pos;
+      if (q.options.length !== 4 || q.options.some((o) => o !== q.blank && MSC.dict.get(o).pos === pos)) return false;
+    }
+    return true;
+  }));
+
   console.log('— holding a word inside a tip row shows its meaning and does not open/close the tip');
   await p.evaluate(() => { MSC.actions.mode('journey'); MSC.actions['jy-open']('l1u1'); MSC.actions['jy-tip'] && document.querySelectorAll('.jy-tip-btn.on').forEach((e) => e.click()); for (let i = 0; i < 9; i++) MSC.actions['jy-more'](); });
   ok('a tip row with a word in its title: holding the word → tooltip, tip stays closed; tapping the row opens it', await (async () => {

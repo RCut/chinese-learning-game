@@ -86,6 +86,20 @@
     const rest = cands.filter((h) => !same.includes(h));
     return same.concat(rest).slice(0, n);
   };
+  /**
+   * Distractors for a gap: exactly one option must fit. So (1) no other word of the same kind as the answer (another pronoun,
+   * noun, number… would fit just as well: 她/你 + 是谁？), and (2) never a word that makes another sentence the course itself teaches.
+   */
+  let sentenceSet = null;
+  const taught = () => sentenceSet || (sentenceSet = new Set(DATA.units.filter(J.ready).flatMap((x) => J.sentences(x).map((l) => l.hanzi))));
+  const gapOptions = (blank, hanzi, pool, n = 3) => {
+    const e = D.get(blank), eng = short(blank);
+    const fits = (h) => taught().has(hanzi.replace(blank, h));
+    const cands = U.shuffle(pool.filter((h) => h !== blank && D.get(h) && short(h) !== eng && !fits(h) && h.length <= 3));
+    const other = cands.filter((h) => !e || D.get(h).pos !== e.pos);
+    const same = cands.filter((h) => !other.includes(h));
+    return other.concat(same).slice(0, n);
+  };
   /** distractors: the unit's own words first, then the words its sentences use, then the nearest earlier units */
   const poolFor = (u) => {
     const out = [...u.words, ...J.unitWords(u)];
@@ -115,7 +129,7 @@
       if (!cands.length) return null;
       const fav = cands.filter((t) => prefer.includes(t.hanzi));
       const blank = U.pick(fav.length ? fav : cands).hanzi;
-      const opts = U.shuffle([blank, ...optionsFor(blank, pool)]);
+      const opts = U.shuffle([blank, ...gapOptions(blank, p.hanzi, pool)]);
       return { type: 'gap', key: p.hanzi, phrase: p, blank, tokens: toks.map((t) => (t.kind === 'text' ? t.text : t.kind === 'word' ? (t.hanzi === blank ? null : t.hanzi) : t.hanzi || '')), prompt: 'Which word fits?', options: opts, answer: opts.indexOf(blank), scored: true, words: [blank], reveal: { hanzi: p.hanzi, english: p.english } };
     },
     build(p, pool) {

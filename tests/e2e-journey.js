@@ -196,13 +196,19 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
     MSC.actions['jy-extra-toggle'](u.extra[0]); MSC.actions['jy-extra-toggle'](u.extra[1]); const gone = !box().querySelector('.btn');
     return none && one && two && gone;
   }));
-  ok('skipped optional characters are flagged on the Write tab and the path — also after the test', await m.evaluate(() => {
+  ok('skipped optional characters are a small 字 + number badge on the path and the Write tab, only once the unit is passed', await m.evaluate(() => {
     const u = MSC.journey.unit('l1u4'); MSC.state.journey.units.l1u4 = { steps: { meet: 1, listen: 1, say: 1, write: 1, use: 1 }, passed: true, best: 90, tries: 1 };
     u.core.forEach((c) => { MSC.state.writing.mastered[c] = { last: Date.now() }; }); MSC.emit('writing-changed');
     MSC.actions['jy-open']('l1u4');
-    const tab = !!document.querySelector('.jy-step[data-arg="write"] .jy-step-flag');
+    const n = String(MSC.journey.charStatus(u).extraLeft.length);
+    const tab = document.querySelector('.jy-step[data-arg="write"] .jy-skipped');
     MSC.actions['jy-path']();
-    return tab && /optional character/.test(document.querySelector('.jy-unit.passed .jy-skipped').textContent);
+    const card = document.querySelector('.jy-unit.passed .jy-skipped');
+    const same = !!tab && !!card && tab.textContent === card.textContent && card.textContent === '字' + n;
+    // not passed → no badge anywhere
+    MSC.state.journey.units.l1u4.passed = false; MSC.actions['jy-path'](); const gone = !document.querySelector('.jy-skipped');
+    MSC.state.journey.units.l1u4.passed = true;
+    return same && gone;
   }));
 
   console.log('— staying inside the unit');

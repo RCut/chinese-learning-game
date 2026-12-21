@@ -6,7 +6,7 @@
     document.getElementById('money-val').textContent = `¥${S.money}`;
     document.getElementById('xp-val').textContent = `${S.xp} XP`;
     document.getElementById('vocab-count').textContent = S.vocab.length;
-    document.getElementById('nb-total').textContent = S.vocab.length;
+    if (S.nbTab === 'words') document.getElementById('nb-total').textContent = S.vocab.length;   // the other tabs count their own
     if (info && info.moneyChanged) {
       const chip = document.getElementById('money-chip');
       chip.classList.remove('bump'); void chip.offsetWidth; chip.classList.add('bump');

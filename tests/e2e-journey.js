@@ -275,6 +275,22 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
     return st.exam && st.correct % 1 === 0.5;
   }));
 
+  console.log('— grammar points: orange frames, and the notebook’s Grammar tab');
+  ok('every ready level-1 unit has at least one grammar point; some have two', await m.evaluate(() => { const us = MSC.journey.units(1).filter(MSC.journey.ready); return us.every((u) => MSC.journey.grammar(u).length >= 1) && us.filter((u) => MSC.journey.grammar(u).length > 1).length >= 4; }));
+  await m.evaluate(() => { MSC.state.journey.units = {}; MSC.journey.markStep('l1u3', 'meet'); MSC.actions.mode('journey'); MSC.actions['jy-open']('l1u3'); MSC.actions['jy-step']('meet'); }); await m.waitForTimeout(150);
+  ok('Meet shows each grammar point in its own orange frame', await m.evaluate(() => { const c = document.querySelectorAll('.jy-grammar .gram-card'); return c.length === 2 && getComputedStyle(c[0]).borderTopColor === 'rgb(249, 115, 22)' && /可以/.test(c[1].textContent); }));
+  await m.evaluate(() => { MSC.actions.tab('notebook'); MSC.actions['nb-tab']('grammar'); }); await m.waitForTimeout(150);
+  ok('the notebook has a Grammar tab', await m.evaluate(() => document.getElementById('nb-title').textContent === 'My Grammar' && !!document.querySelector('#nb-head [data-arg="grammar"].on')));
+  ok('…it shows the points of units you met, locked titles for the rest', await m.evaluate(() => document.querySelectorAll('#vgrid .gram-card').length === 2 && document.querySelectorAll('#vgrid .gram-unit.is-locked').length >= 8 && document.getElementById('nb-total').textContent === '2'));
+  ok('…its examples discover nothing and read aloud like everywhere else', await m.evaluate(() => document.querySelectorAll('#vgrid .gram-card .sentence, #vgrid .gram-card [data-click]').length > 0));
+  await fits('the Grammar tab');
+  await m.fill('#vocab-search', '可以'); await m.waitForTimeout(150);
+  ok('…search narrows it to the matching points', await m.evaluate(() => document.querySelectorAll('#vgrid .gram-card').length === 1 && /可以/.test(document.querySelector('#vgrid .gram-card').textContent)));
+  await m.fill('#vocab-search', ''); await m.waitForTimeout(100);
+  await m.evaluate(() => MSC.actions['gram-unit']('l1u3')); await m.waitForTimeout(150);
+  ok('“Open the unit” goes back to its Meet step', await m.evaluate(() => !document.getElementById('view-journey').classList.contains('hidden') && document.querySelectorAll('#journey-root .jy-grammar .gram-card').length === 2));
+  await m.evaluate(() => { MSC.actions.tab('notebook'); MSC.actions['nb-tab']('words'); MSC.actions.tab('stage'); });
+
   for (const pg of [p, m]) ok('no page errors', pg.errors.length === 0, pg.errors.join('; '));
   await b.close();
   console.log(fails ? `${fails} FAILED` : 'all passed');

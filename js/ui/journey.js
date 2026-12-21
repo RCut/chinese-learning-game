@@ -94,8 +94,7 @@
       return `<div class="jy-line ${l.who}">${body}${nw.length ? `<div class="jy-new"><span class="kicker">New</span><div class="jy-words">${nw.map(wordCard).join('')}</div></div>` : ''}${tipsFor(u, i)}</div>`;
     }).join('');
     const done = meetI >= u.scene.length;
-    const g = u.grammar;
-    const grammar = done ? `<div class="box amber jy-grammar"><div class="kicker" style="color:#92400e">Grammar</div><b>${UI.zhInline(g.title)}</b><div class="box-sm">${UI.zhInline(g.text)}</div>${(g.examples || []).map((x) => UI.sentence(x, { size: 'md', discover: false })).join('')}</div>` : '';
+    const grammar = done ? `<div class="jy-grammar">${J.grammar(u).map((g) => UI.grammarCard(g)).join('')}</div>` : '';
     // after the scene the unit's conversations follow one after another: the first one appears by itself,
     // a small Next under the newest one brings the next (and goes away); Continue comes after the last one
     const ds = u.dialogues || [], shownN = Math.min(dlgN, ds.length);

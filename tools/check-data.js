@@ -450,7 +450,12 @@ texts.forEach(([where, text]) => {
       else if (hasZh(q.english + q.options.join(''))) errors.push(`journey ${u.id} ${where}: the question and its options must be English only`);
     });
     if (u.words.length && (u.dialogues || []).length < 2) errors.push(`journey ${u.id}: needs at least 2 short dialogues`);
-    (u.grammar.examples || []).forEach((x, i) => checkText(x.hanzi, `grammar example ${i + 1}`));
+    (Array.isArray(u.grammar) ? u.grammar : [u.grammar]).forEach((g, gi) => {
+      if (!g || !g.title || !g.text || !(g.examples || []).length) errors.push(`journey ${u.id}: grammar point ${gi + 1} needs title, text and examples`);
+      if (!g) return;
+      [g.title, g.text].forEach((t) => D.segment(t || '').forEach((tok) => { if (tok.kind === 'unknown') errors.push(`journey ${u.id} grammar ${gi + 1}: "${tok.hanzi}" is not in the dictionary`); }));
+      (g.examples || []).forEach((x, i) => checkText(x.hanzi, `grammar ${gi + 1} example ${i + 1}`));
+    });
     if (u.words.length && u.phrases.length < 3) errors.push(`journey ${u.id}: needs at least 3 phrases to say`);
     u.words.forEach((w) => { if (![...used].some((x) => x === w || (x.includes(w) && x.length > w.length))) warn.push(`journey ${u.id}: new word ${w} is never used in the scene or phrases`); });
     const tips = u.tips || [];

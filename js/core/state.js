@@ -37,7 +37,7 @@
     phraseQueue: [],       // phrases met but not yet learned on the phrase screen (js/ui/teach.js)
     mode: 'world',         // 'world' (open world) | 'journey' (the learning journey, js/game/journey.js)
     journey: { units: {} },
-    nbTab: 'words',        // notebook: 'words' | 'phrases'
+    nbTab: 'words',        // notebook: 'words' | 'phrases' | 'grammar'
     selectedWord: null,    // notebook detail pane
     category: 'All',
   };

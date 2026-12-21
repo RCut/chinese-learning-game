@@ -19,7 +19,7 @@ async function run(p, label) {
   console.log(`— ${label}: notebook`);
   await p.evaluate(() => { ['猫', '狗', '茶', '学生', '老师', '咖啡', '菜单', '路人', '你', '好', '谢谢'].forEach((w) => MSC.vocab.discover(w)); MSC.actions.tab('notebook'); });
   await p.waitForTimeout(250);
-  ok('two tabs: Words and Phrases', (await p.$$('[data-click="nb-tab"]')).length === 2);
+  ok('three tabs: Words, Phrases and Grammar', (await p.$$('[data-click="nb-tab"]')).length === 3);
   ok('progress per HSK level (learned / met)', /HSK 1[\s\S]*learned[\s\S]*met[\s\S]*HSK 2/.test(await p.$eval('#hsk-progress', (e) => e.innerText)));
   ok('cards show an HSK badge or "extra", and a mastery bar', await p.$$eval('.vcard', (c) => c.length > 5 && c.every((x) => x.querySelector('.tag.hsk, .tag.extra') && x.querySelector('.mbar'))));
   const extras0 = await p.$$eval('.vcard .tag.extra', (e) => e.length);

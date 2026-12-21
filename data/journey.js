@@ -16,7 +16,8 @@
  *                optional pick: { english, right: [words], wrong: [words] } — a "tap all that fit" question with
  *                words of this or earlier units (the game asks it or `question`, at random)
  *   tips[]       up to 3 real-life tips { about, title, text, examples?, list? } — the 💡 shows where `about` first appears
- *   grammar      { title, text, examples: [{ hanzi, english }] }
+ *   grammar      { title, text, examples: [{ hanzi, english }] } — or a list of them when a unit teaches more than one point.
+ *                All of them are collected in the notebook's Grammar tab.
  *   core[]       characters you write in this unit and are tested on (2–4; each must be a building block or made of earlier ones)
  *   extra[]      optional characters that appear in this unit's words (bonus, never tested)
  *   ready        false → shown on the path as "coming soon"
@@ -122,8 +123,12 @@
             { who: '小李', hanzi: '他叫大大。', english: 'His name is Dada.' } ],
             question: { english: 'How old is the boy?', options: ['4', '10', '14'] } },
         ],
-        grammar: { title: 'Numbers 11–99 and asking “how many / how old”', text: 'Ten + a digit is 11–19 (十一), a digit + ten is a multiple of ten (二十), and the rest follows (二十五). Phone numbers are read digit by digit. 几 asks about a small number, 多少 about any number.',
+        grammar: [
+          { title: 'Numbers 11–99 and asking “how many / how old”', text: 'Ten + a digit is 11–19 (十一), a digit + ten is a multiple of ten (二十), and the rest follows (二十五). Phone numbers are read digit by digit. 几 asks about a small number, 多少 about any number.',
           examples: [{ hanzi: '十五', english: '15' }, { hanzi: '九十九', english: '99' }, { hanzi: '你几岁？', english: 'How old are you? (child)' }, { hanzi: '你的电话是多少？', english: 'What is your phone number?' }] },
+          { title: '的 — whose it is', text: 'Put 的 after a person to say whose something is: 我的 (my, mine), 你的 (your), 她的 (her). The thing comes after it. With family and close friends it is often dropped: 我妈妈.',
+          examples: [{ hanzi: '我的电话', english: 'my phone number' }, { hanzi: '你的名字', english: 'your name' }, { hanzi: '她的电话是多少？', english: 'What is her phone number?' }] },
+        ],
         tips: [
           { about: '多大', title: 'Asking age: 几 or 多大?', text: '几岁 expects a small number, so it is for children. For adults and people your age ask 你多大？. With someone much older it is often better not to ask at all.' },
           { about: '一三九', title: 'The tone of 一 changes', text: '一 is yī alone, but yí before a 4th tone (一个 yí gè) and yì before the others (一杯 yì bēi). In phone and room numbers it is often said yāo, so it is never confused with 七.' },
@@ -135,12 +140,12 @@
       {
         id: 'l1u3', level: 1, chapter: 'cafe', title: 'At the café', blurb: 'Order drinks, say please and thank you.', goal: 'Order a coffee from Barista Lin.',
         npc: BA,
-        words: ['咖啡', '茶', '水', '牛奶', '喝', '要', '不要', '请', '给', '杯', '两', '好的', '老板', '不客气'],
+        words: ['咖啡', '茶', '水', '牛奶', '喝', '要', '不要', '请', '给', '可以', '杯', '两', '好的', '老板', '不客气'],
         scene: [
           { who: 'npc', hanzi: '你好！你要什么？', english: 'Hello! What would you like?' },
           { who: 'you', hanzi: '老板，我要一杯咖啡。', english: 'A cup of coffee, please. (老板 = boss — what people call the owner)' },
           { who: 'npc', hanzi: '好的。要牛奶吗？', english: 'Sure. With milk?' },
-          { who: 'you', hanzi: '不要，谢谢。请给我一杯水。', english: 'No, thanks. And please give me a glass of water.' },
+          { who: 'you', hanzi: '不要，谢谢。可以给我一杯水吗？', english: 'No, thanks. Could you give me a glass of water?' },
           { who: 'npc', hanzi: '一杯咖啡，一杯水。', english: 'One coffee, one water.' },
           { who: 'you', hanzi: '谢谢！', english: 'Thank you!' },
           { who: 'npc', hanzi: '不客气！', english: 'You are welcome!' },
@@ -150,6 +155,7 @@
           { hanzi: '我要一杯咖啡。', english: 'I would like a cup of coffee.' },
           { hanzi: '不要，谢谢。', english: 'No, thanks.' },
           { hanzi: '请给我一杯水。', english: 'Please give me a glass of water.' },
+          { hanzi: '可以给我一杯水吗？', english: 'Could you give me a glass of water?' },
           { hanzi: '两杯茶。', english: 'Two cups of tea.' },
           { hanzi: '不客气！', english: 'You are welcome!' },
         ],
@@ -167,8 +173,12 @@
             question: { english: 'How many coffees have milk?', options: ['One', 'Two', 'None'] },
             pick: { english: 'What does Xiao Li order?', right: ['咖啡', '牛奶'], wrong: ['茶', '水'] } },
         ],
-        grammar: { title: 'Number + measure word + noun', text: 'Between a number and a noun Chinese needs a measure word — here 杯 (cup, glass). “Two” before a measure word is 两, not 二.',
+        grammar: [
+          { title: 'Number + measure word + noun', text: 'Between a number and a noun Chinese needs a measure word — here 杯 (cup, glass). “Two” before a measure word is 两, not 二.',
           examples: [{ hanzi: '一杯茶', english: 'a cup of tea' }, { hanzi: '两杯咖啡', english: 'two cups of coffee' }, { hanzi: '三杯水', english: 'three glasses of water' }] },
+          { title: '可以 — may I, could you', text: '可以 + a verb asks for permission or a favour; add 吗 to make it a question. Answer 可以 (yes) or 不可以 (no).',
+          examples: [{ hanzi: '可以给我一杯水吗？', english: 'Could you give me a glass of water?' }, { hanzi: '我可以喝茶吗？', english: 'May I have some tea?' }, { hanzi: '可以。', english: 'Sure.' }] },
+        ],
         tips: [
           { about: '要', title: '要 is direct — and fine', text: 'In a café 我要… is normal, not rude. Softer: 我想要… (“I would like…”). Friends order casually with 来一杯茶 (“make it a tea”). 请 is for real requests, not a word to add everywhere.' },
           { about: '杯', title: 'Measure words', text: 'Between a number and a noun there must be a measure word: 一杯茶 (a cup of tea) — never 一茶. The measure word depends on the noun: 杯 for cups and glasses, 个 for many everyday things.' },
@@ -179,7 +189,7 @@
       {
         id: 'l1u4', level: 1, chapter: 'cafe', title: 'Eating', blurb: 'Say you are hungry, what you want and what you like.', goal: 'Decide on lunch with Xiao Hong.',
         npc: XH,
-        words: ['饿', '吃', '饭', '米饭', '面条儿', '面包', '饺子', '包子', '个', '想', '喜欢', '好吃', '我们', '吧'],
+        words: ['饿', '吃', '饭', '米饭', '面条儿', '面包', '饺子', '包子', '个', '想', '喜欢', '好吃', '我们', '吧', '会', '做', '做饭'],
         scene: [
           { who: 'npc', hanzi: '小明，你饿吗？', english: 'Xiao Ming, are you hungry?' },
           { who: 'you', hanzi: '我很饿！', english: 'I am very hungry!' },
@@ -195,6 +205,8 @@
           { hanzi: '我喜欢吃面条儿。', english: 'I like eating noodles.' },
           { hanzi: '饺子很好吃。', english: 'Dumplings are tasty.' },
           { hanzi: '我们吃饭吧！', english: 'Let’s eat!' },
+          { hanzi: '你会做饺子吗？', english: 'Can you make dumplings?' },
+          { hanzi: '我不会做饭。', english: 'I can’t cook.' },
         ],
         dialogues: [
           { title: 'Breakfast', lines: [
@@ -211,8 +223,12 @@
             question: { english: 'What does Xiao Li order?', options: ['Two buns and a tea', 'Two dumplings and a coffee', 'Noodles and water'] },
             pick: { english: 'What does Xiao Li order?', right: ['包子', '茶'], wrong: ['饺子', '面条儿', '咖啡', '米饭'] } },
         ],
-        grammar: { title: '想 and 喜欢 + a verb, and 吧', text: '想 (feel like / would like to) and 喜欢 (like) go before another verb: 想吃, 喜欢喝. 吧 at the end makes a suggestion: “let’s …”.',
+        grammar: [
+          { title: '想 and 喜欢 + a verb, and 吧', text: '想 (feel like / would like to) and 喜欢 (like) go before another verb: 想吃, 喜欢喝. 吧 at the end makes a suggestion: “let’s …”.',
           examples: [{ hanzi: '我想吃面条儿。', english: 'I feel like noodles.' }, { hanzi: '我喜欢喝茶。', english: 'I like drinking tea.' }, { hanzi: '我们吃饭吧！', english: 'Let’s eat!' }] },
+          { title: '会 — can (a skill you learned)', text: '会 + a verb says you know how to do something: 我会做饺子. Its negative is 不会. Use it for skills — cooking, languages, driving.',
+          examples: [{ hanzi: '你会做饺子吗？', english: 'Can you make dumplings?' }, { hanzi: '我会做饺子。', english: 'I can make dumplings.' }, { hanzi: '我不会做饭。', english: 'I can’t cook.' }] },
+        ],
         tips: [
           { about: '想', title: '想 or 要?', text: '想 is “would like to / feel like” — a wish, and softer. 要 is firmer: “I want / I need / I will”. 我想吃饺子 is a wish; 我要饺子 is an order. 不想 is also the polite way to say no.' },
           { about: '好吃', title: 'The pattern 好 + verb', text: '好 + a verb means “good to …”: 好吃 (tasty), 好喝 (nice to drink), 好看 (nice to look at), 好听 (nice to hear), 好玩儿 (fun). One of the most useful patterns in Chinese.' },
@@ -255,8 +271,12 @@
             { who: '妈妈', hanzi: '好，我们吃饺子吧。', english: 'OK, let’s have dumplings.' } ],
             question: { english: 'Who is hungry?', options: ['Everyone', 'Only Xiao Ming', 'Nobody'] } },
         ],
-        grammar: { title: '有 and 没有; 和 and 都', text: '有 means “to have” and “there is”. Its negative is 没有 (never 不有). 和 joins nouns (爸爸和妈妈), and 都 (“all, both”) goes before the verb.',
+        grammar: [
+          { title: '有 and 没有; 和 and 都', text: '有 means “to have” and “there is”. Its negative is 没有 (never 不有). 和 joins nouns (爸爸和妈妈), and 都 (“all, both”) goes before the verb.',
           examples: [{ hanzi: '我有姐姐。', english: 'I have an older sister.' }, { hanzi: '我没有弟弟。', english: 'I do not have a younger brother.' }, { hanzi: '我们都是学生。', english: 'We are all students.' }] },
+          { title: '不 or 没?', text: 'Two words for “not”. 不 is for now, the future and habits: 不是, 不喝, 不要. 没 is for 有 (没有) and for things that did not happen. 不有 is always wrong.',
+          examples: [{ hanzi: '我不是老师。', english: 'I am not a teacher.' }, { hanzi: '我不喝牛奶。', english: 'I don’t drink milk.' }, { hanzi: '我没有哥哥。', english: 'I don’t have an older brother.' }] },
+        ],
         tips: [
           { about: '哥哥', title: 'Older or younger?', text: 'There is no plain word for “brother” or “sister”: 哥哥 and 姐姐 are older, 弟弟 and 妹妹 are younger. To count a family use 口 (“mouths”): 你家有几口人？' },
           { about: '没有', title: '没有, never 不有', text: '有 is negated with 没: 我没有哥哥. Never 不有. 没有 also answers 有 questions: 你有姐姐吗？ 有。/ 没有。' },
@@ -354,14 +374,14 @@
       {
         id: 'l1u8', level: 1, chapter: 'time', title: 'Days and time', blurb: 'Say the time and the day, and make a plan.', goal: 'Plan Saturday afternoon with Xiao Li.',
         npc: XL,
-        words: ['今天', '明天', '昨天', '现在', '点', '半', '分', '星期', '早上', '下午', '晚上', '时候', '见'],
+        words: ['今天', '明天', '昨天', '现在', '点', '半', '分', '星期', '早上', '下午', '晚上', '时候', '见', '能'],
         scene: [
           { who: 'npc', hanzi: '小明，明天下午你在家吗？', english: 'Xiao Ming, are you at home tomorrow afternoon?' },
           { who: 'you', hanzi: '明天是星期几？', english: 'What day is tomorrow?' },
           { who: 'npc', hanzi: '星期六。', english: 'Saturday.' },
           { who: 'you', hanzi: '在家。你呢？', english: 'Yes, at home. Why, what about you?' },
-          { who: 'npc', hanzi: '我们去吃饺子吧！', english: 'Let’s go out for dumplings!' },
-          { who: 'you', hanzi: '好！几点？', english: 'OK! What time?' },
+          { who: 'npc', hanzi: '我们去吃饺子吧！你能来吗？', english: 'Let’s go out for dumplings! Can you come?' },
+          { who: 'you', hanzi: '能！几点？', english: 'Yes, I can! What time?' },
           { who: 'npc', hanzi: '下午两点半。', english: 'Half past two in the afternoon.' },
           { who: 'you', hanzi: '好，明天见！', english: 'OK, see you tomorrow!' },
         ],
@@ -372,6 +392,7 @@
           { hanzi: '下午两点半。', english: 'Half past two in the afternoon.' },
           { hanzi: '你什么时候去？', english: 'When are you going?' },
           { hanzi: '明天见！', english: 'See you tomorrow!' },
+          { hanzi: '你明天能来吗？', english: 'Can you come tomorrow?' },
         ],
         dialogues: [
           { title: 'Late for school', lines: [
@@ -387,8 +408,12 @@
             question: { english: 'When will Xiao Li come?', options: ['This evening', 'Tomorrow morning', 'Yesterday'] },
             pick: { english: 'Which times come up?', right: ['昨天', '今天', '晚上'], wrong: ['明天', '早上', '下午'] } },
         ],
-        grammar: { title: 'Time words come before the verb', text: 'Say when first, then what: 我明天去。 Clock time is number + 点, half past is 半, and minutes use 分. Days of the week: 星期 + a number (Sunday is 星期天).',
+        grammar: [
+          { title: 'Time words come before the verb', text: 'Say when first, then what: 我明天去。 Clock time is number + 点, half past is 半, and minutes use 分. Days of the week: 星期 + a number (Sunday is 星期天).',
           examples: [{ hanzi: '我今天去。', english: 'I am going today.' }, { hanzi: '现在八点十分。', english: 'It is ten past eight.' }, { hanzi: '今天星期一。', english: 'Today is Monday.' }] },
+          { title: '能 — can (it is possible)', text: '能 + a verb says you are able to, because the situation allows it: 你能来吗？ Compare: 会 is a learned skill (我会做饭), 可以 asks permission (我可以喝茶吗？). Negative: 不能.',
+          examples: [{ hanzi: '你能来吗？', english: 'Can you come?' }, { hanzi: '我明天不能来。', english: 'I can’t come tomorrow.' }] },
+        ],
         tips: [
           { about: '昨天', title: 'No tenses', text: 'Chinese verbs never change for past or future — a time word does the work: 我昨天在家 (I was at home yesterday), 我明天在家 (I will be at home tomorrow). The time goes before the verb, never at the end.' },
           { about: '两点半', title: '两点, 半, 分', text: 'Two o’clock is 两点 (not 二点). Half past is 半: 八点半. Minutes use 分: 八点十分.' },

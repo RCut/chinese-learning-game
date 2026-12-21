@@ -77,7 +77,10 @@
     });
     document.addEventListener('mouseup', () => {
       if (G.touch) return;
-      if (G.el && !G.long) run(G.el);
+      if (G.el) {
+        G.suppressUntil = Date.now() + 450;      // the click that follows must not reach a button around the word (a tip row would open/close after a hold)
+        if (!G.long) run(G.el);
+      }
       reset();
     });
     document.addEventListener('contextmenu', (e) => { if (target(e)) e.preventDefault(); });

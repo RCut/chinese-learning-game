@@ -301,6 +301,19 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
     return st.exam && st.correct % 1 === 0.5;
   }));
 
+  console.log('— holding a word inside a tip row shows its meaning and does not open/close the tip');
+  await p.evaluate(() => { MSC.actions.mode('journey'); MSC.actions['jy-open']('l1u1'); MSC.actions['jy-tip'] && document.querySelectorAll('.jy-tip-btn.on').forEach((e) => e.click()); for (let i = 0; i < 9; i++) MSC.actions['jy-more'](); });
+  ok('a tip row with a word in its title: holding the word → tooltip, tip stays closed; tapping the row opens it', await (async () => {
+    const hz = await p.$('.jy-tip-btn:has(.zi) .zi'); if (!hz) return false;
+    await hz.scrollIntoViewIfNeeded(); const r = await hz.boundingBox();
+    await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await p.mouse.down(); await p.waitForTimeout(450);
+    const tip = await p.evaluate(() => document.getElementById('tooltip').classList.contains('show')); await p.mouse.up(); await p.waitForTimeout(100);
+    const closed = await p.evaluate(() => document.querySelectorAll('.jy-tip-btn.on').length === 0);
+    await p.waitForTimeout(500);
+    const row = await p.$('.jy-tip-btn:has(.zi)'); const b = await row.boundingBox(); await p.mouse.click(b.x + 30, b.y + b.height / 2); await p.waitForTimeout(100);
+    return tip && closed && await p.evaluate(() => document.querySelectorAll('.jy-tip-btn.on').length === 1);
+  })());
+
   console.log('— grammar points: orange frames, and the notebook’s Grammar tab');
   ok('every ready level-1 unit has at least one grammar point; some have two', await m.evaluate(() => { const us = MSC.journey.units(1).filter(MSC.journey.ready); return us.every((u) => MSC.journey.grammar(u).length >= 1) && us.filter((u) => MSC.journey.grammar(u).length > 1).length >= 4; }));
   await m.evaluate(() => { MSC.state.journey.units = {}; MSC.journey.markStep('l1u3', 'meet'); MSC.actions.mode('journey'); MSC.actions['jy-open']('l1u3'); MSC.actions['jy-step']('meet'); }); await m.waitForTimeout(150);

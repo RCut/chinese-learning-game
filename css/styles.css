@@ -644,3 +644,9 @@ button.jy-char { font: inherit; color: inherit; cursor: pointer; } button.jy-cha
 .jy-unit, .jy-step { position: relative; }
 .jy-extras.has-left { border: 2px solid #fdba74; }
 button.jy-char.sel { outline: 3px solid #f97316; background: #fff7ed; }
+
+/* Grammar tab: air between a unit card and the next unit header, and between header and content */
+.gram-unit { margin-top: 22px; }
+.gram-unit > .row { align-items: center; gap: 10px; margin: 0 0 10px; }
+.gram-unit > .row h4 { margin: 0; }
+.gram-unit > .sub.locked { margin-top: 0; line-height: 1.5; }

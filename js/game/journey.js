@@ -28,6 +28,8 @@
   J.unit = (id) => DATA.units.find((u) => u.id === id) || null;
   J.ready = (u) => !!u && u.ready !== false;
   J.state = peek;
+  /** a unit's grammar points (data may hold one point or a list) */
+  J.grammar = (u) => (!u || !u.grammar ? [] : Array.isArray(u.grammar) ? u.grammar : [u.grammar]);
   J.passed = (id) => !!peek(id).passed;
   J.stepDone = (id, step) => !!peek(id).passed || !!peek(id).steps[step];
   J.markStep = (id, step) => { if (!rec(id).steps[step]) { rec(id).steps[step] = true; save(); } };

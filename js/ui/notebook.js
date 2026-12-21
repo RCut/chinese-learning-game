@@ -1,11 +1,13 @@
 /*
- * Notebook — two tabs:
+ * Notebook — three tabs:
  *   Words    every word you have met, by category; filter by HSK level, "HSK only" hides non-HSK words. Each card shows
  *            how well you know it (mastery, js/core/mastery.js). The detail pane: characters, related words, and the
  *            phrases that use the word.
  *   Phrases  the phrase book by chapter (data/phrases.js): the phrases you have met, with level and mastery; the detail
  *            pane lists the phrase's words.
- * 🎯 Practise (both tabs) opens a short session on your weakest items (js/ui/practice.js).
+ *   Grammar  every grammar point of the learning journey, unit by unit (data/journey.js); a unit's points open up once
+ *            you have met it (its Meet step), the rest show as locked titles.
+ * 🎯 Practise (words and phrases) opens a short session on your weakest items (js/ui/practice.js).
  */
 (function (MSC) {
   const U = MSC.util, D = MSC.dict, S = MSC.state, UI = MSC.ui, M = MSC.mastery, PH = MSC.phrases;
@@ -95,7 +97,7 @@
     MSC.howto.unmount();
     if (!entry && !phrase) {
       pane.classList.remove('open');
-      pane.innerHTML = `<div class="wp-empty">${S.nbTab === 'phrases' ? 'Select a phrase to see its words.' : 'Select a word to see its characters, phrases and related words.'}</div>`;
+      pane.innerHTML = `<div class="wp-empty">${S.nbTab === 'grammar' ? 'Tap a sentence to hear it. Each unit of the learning journey adds its grammar here.' : S.nbTab === 'phrases' ? 'Select a phrase to see its words.' : 'Select a word to see its characters, phrases and related words.'}</div>`;
       return;
     }
     pane.innerHTML = `<div class="pane-handle" data-pane-drag><i></i></div><button class="pane-close" data-click="close-pane" aria-label="Close">✕</button>${phrase ? phrasePane(phrase) : wordPane(entry)}`;
@@ -105,7 +107,17 @@
 
   // ───────────── header: tabs, HSK-only, progress ─────────────
   function header() {
-    const tabs = ['words', 'phrases'].map((t) => `<button type="button" class="${S.nbTab === t ? 'on' : ''}" data-click="nb-tab" data-arg="${t}">${t === 'words' ? '🔤 Words' : '💬 Phrases'}</button>`).join('');
+    const tabs = ['words', 'phrases', 'grammar'].map((t) => `<button type="button" class="${S.nbTab === t ? 'on' : ''}" data-click="nb-tab" data-arg="${t}">${{ words: '🔤 Words', phrases: '💬 Phrases', grammar: '📐 Grammar' }[t]}</button>`).join('');
+    const search = document.getElementById('vocab-search');
+    if (search) search.placeholder = { words: 'Search words…', phrases: 'Search phrases…', grammar: 'Search grammar…' }[S.nbTab] || 'Search…';
+    if (S.nbTab === 'grammar') {
+      const g = grammarPoints();
+      document.getElementById('nb-head').innerHTML = `<div class="row between" style="flex-wrap:wrap;gap:8px"><div class="tabs3 nb-tabs" style="grid-template-columns:repeat(3,1fr)">${tabs}</div></div>`;
+      document.getElementById('nb-title').textContent = 'My Grammar';
+      document.getElementById('nb-total').textContent = g.filter((x) => x.met).length;
+      document.getElementById('nb-hint').textContent = 'The grammar points of the learning journey, unit by unit. A unit’s points open up once you have met it.';
+      return;
+    }
     const prog = LEVELS.map((l) => {
       const keys = S.nbTab === 'words' ? D.hskWords(l) : PH.all().filter((p) => p.level === l).map((p) => p.key);
       const met = keys.filter((k) => M.score(k) > 0).length, learned = keys.filter((k) => M.learned(k)).length;
@@ -113,7 +125,7 @@
     }).join('');
     document.getElementById('nb-head').innerHTML = `
       <div class="row between" style="flex-wrap:wrap;gap:8px">
-        <div class="tabs3 nb-tabs" style="grid-template-columns:repeat(2,1fr)">${tabs}</div>
+        <div class="tabs3 nb-tabs" style="grid-template-columns:repeat(3,1fr)">${tabs}</div>
         <div class="row" style="gap:8px">
           <label class="toggle"><input type="checkbox" id="hsk-only" ${S.hskOnly ? 'checked' : ''}> HSK only</label>
           <button type="button" class="btn btn-primary btn-sm" data-click="practice" data-arg="${S.nbTab}">🎯 Practise</button>
@@ -177,10 +189,42 @@
     document.getElementById('vgrid').innerHTML = html || '<div class="wp-empty" style="grid-column:1/-1">No phrases yet.</div>';
   }
 
+  // ───────────── grammar ─────────────
+  /** every grammar point of the ready journey units: { u, g, i (unit number in its level), met } */
+  function grammarPoints() {
+    const J = MSC.journey; if (!J) return [];
+    const out = [];
+    J.levels().forEach((L) => J.units(L.level).filter(J.ready).forEach((u, i) => J.grammar(u).forEach((g) => out.push({ u, g, i: i + 1, met: J.stepDone(u.id, 'meet') }))));
+    return out;
+  }
+  NB.grammarPoints = grammarPoints;
+  function renderGrammar() {
+    const J = MSC.journey;
+    document.getElementById('cats').innerHTML = '';
+    const q = query.trim().toLowerCase();
+    const match = (g) => !q || [g.title, g.text, ...(g.examples || []).flatMap((x) => [x.hanzi, x.english, D.sentencePinyin(x.hanzi)])].join(' ').toLowerCase().includes(q);
+    const pts = grammarPoints();
+    const html = J ? J.levels().map((L) => {
+      const units = J.units(L.level).filter(J.ready);
+      if (!units.length) return '';
+      const blocks = units.map((u, i) => {
+        const mine = pts.filter((x) => x.u === u), met = mine.length && mine[0].met;
+        const shown = mine.filter((x) => match(x.g));
+        if (q && !(met && shown.length)) return '';
+        const go = S.mode === 'journey' ? `<button type="button" class="btn btn-ghost btn-sm" data-click="gram-unit" data-arg="${u.id}">Open the unit →</button>` : '';
+        const body = met ? `<div class="gram-list">${shown.map((x) => UI.grammarCard(x.g, { plain: true })).join('')}</div>`
+          : `<div class="sub locked">🔒 ${mine.map((x) => UI.zhInline(x.g.title)).join(' · ')} — meet “${U.esc(u.title)}” in the learning journey.</div>`;
+        return `<div class="chapter gram-unit ${met ? '' : 'is-locked'}"><div class="row between"><h4>${i + 1}. ${U.esc(u.title)}</h4><span class="row" style="gap:6px">${go}</span></div>${body}</div>`;
+      }).join('');
+      return blocks ? `<div class="gram-level"><h3 class="gram-level-title">${U.esc(L.title)}</h3>${blocks}</div>` : '';
+    }).join('') : '';
+    document.getElementById('vgrid').innerHTML = html || `<div class="wp-empty" style="grid-column:1/-1">${q ? 'No grammar matches.' : 'No grammar points yet.'}</div>`;
+  }
+
   NB.render = (forcePane) => {
-    document.getElementById('vgrid').classList.toggle('as-chapters', S.nbTab === 'phrases');
+    document.getElementById('vgrid').classList.toggle('as-chapters', S.nbTab === 'phrases' || S.nbTab === 'grammar');
     header();
-    if (S.nbTab === 'phrases') renderPhrases(); else renderWords();
+    if (S.nbTab === 'phrases') renderPhrases(); else if (S.nbTab === 'grammar') renderGrammar(); else renderWords();
     NB.renderPane(forcePane === true);
   };
 
@@ -225,6 +269,7 @@
   A['open-word'] = (hanzi) => { S.nbTab = 'words'; S.selectedWord = hanzi; NB.render(); };
   A['open-phrase'] = (id) => { if (A.tab) A.tab('notebook'); S.nbTab = 'phrases'; S.selectedPhrase = id; NB.render(); };
   A['close-pane'] = () => { S.selectedWord = null; S.selectedPhrase = null; NB.render(); };
+  A['gram-unit'] = (id) => { A.tab('stage'); if (A['jy-open']) { A['jy-open'](id); if (A['jy-step']) A['jy-step']('meet'); } };
   A['nb-tab'] = (t) => { S.nbTab = t; query = ''; const s = document.getElementById('vocab-search'); if (s) s.value = ''; NB.render(true); };
   A.cat = (c) => { S.category = c; NB.render(); };
   A['phrase-level'] = (c) => { S.phraseLevel = c; NB.render(); };

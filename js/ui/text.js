@@ -44,6 +44,9 @@
     return out;
   };
 
+  /** A grammar point { title, text, examples } in its orange frame (journey Meet step and the notebook's Grammar tab). Discovers nothing; opts.plain shows the translations unblurred. */
+  UI.grammarCard = (g, opts = {}) => `<div class="box gram-card"><div class="kicker gram-kicker">📐 Grammar</div><b class="gram-title">${UI.zhInline(g.title)}</b><div class="box-sm">${UI.zhInline(g.text)}</div>${(g.examples || []).map((x) => UI.sentence(x, { size: 'md', discover: false, plain: !!opts.plain })).join('')}</div>`;
+
   /** Mixed English/Chinese text (hints). Chinese runs become tappable tokens. */
   UI.richText = (text) => D.segment(text).map(tokenHtml).join('');
 

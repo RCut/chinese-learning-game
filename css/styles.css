@@ -625,3 +625,12 @@ body.practice-open { overflow: hidden; }
 .jy-chip.missed { border-style: dashed; border-color: #16a34a; }
 .jy-dlg-more { display: flex; justify-content: flex-end; margin-top: -4px; }
 button.jy-char { font: inherit; color: inherit; cursor: pointer; } button.jy-char:hover { border-color: #fbbf24; }
+
+/* grammar points: an orange frame so they stand out (journey Meet step + notebook Grammar tab) */
+.gram-card { border: 2px solid #f97316; background: #fff7ed; display: flex; flex-direction: column; gap: 6px; }
+.gram-kicker { color: #c2410c; }
+.gram-title { font-size: 1.05em; }
+.jy-grammar { display: flex; flex-direction: column; gap: 10px; }
+.gram-list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.gram-level-title { margin: 6px 0 2px; }
+.gram-unit.is-locked h4 { color: #78716c; }

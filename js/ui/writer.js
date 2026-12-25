@@ -61,7 +61,7 @@
       h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
     });
     $('w-mean').addEventListener('click', () => $('w-mean').classList.remove('veiled'));
-    $('w-say').addEventListener('click', () => { if (cur) MSC.speech.say(cur.c, $('w-say')); });
+    $('w-say').addEventListener('click', () => { if (cur) MSC.speech.say(MSC.writing.spoken(cur.c), $('w-say')); });
   }
 
   const msg = (html) => { $('w-msg').innerHTML = html || ''; };
@@ -105,7 +105,7 @@
     $('w-hz').textContent = hidden ? '？' : cur.c;
     $('w-hz').classList.toggle('mystery', hidden);
     $('w-py').textContent = info.pinyin;
-    $('w-mean').textContent = info.meaning;
+    $('w-mean').textContent = MSC.writing.meaning(cur.c);
     $('w-mean').classList.toggle('veiled', session.kind === 'review');       // review: the translation is a giveaway — tap to show
     $('w-phase').textContent = PHASE[cur.k];
     $('w-slots').innerHTML = session.slots().map((s) => `<span class="w-slot ${s.state}">${s.state === 'done' ? '✓' : s.state === 'missed' ? '·' : ''}</span>`).join('');
@@ -121,7 +121,7 @@
       intro = U.esc(info.mnemonic);
       unlocked.forEach((r) => { intro += `<br><b>New rule:</b> ${U.esc(r.title)}${r.hanzi ? ` — ${UI.signHtml(r.hanzi)}` : ''}`; });
       msg(intro);
-      MSC.speech.say(cur.c);
+      MSC.speech.say(MSC.writing.spoken(cur.c));
       syncControls();
       playWatch();
     } else {

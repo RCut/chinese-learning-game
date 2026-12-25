@@ -21,6 +21,10 @@
   const st = () => S.writing;
 
   // ───────────────────────── lookups ─────────────────────────
+  /** what to read aloud for a character: a character that only lives inside a word (什 in 什么, 咖 in 咖啡) is said as that word — alone, a speech engine reads it with its other reading (什 → shí) */
+  /** a character's meaning for display, without the “(in 什么)” note */
+  WR.meaning = (c) => ((WR.info(c) || {}).meaning || '').replace(/\s*\(in [^)]*\)/, '').trim();
+  WR.spoken = (c) => { const i = WR.info(c); return i && i.word && i.word !== c && /\(in /.test(i.meaning || '') ? i.word : c; };
   WR.info = (c) => all.find((x) => x.char === c) || null;
   WR.strokeData = (c) => MSC.data.strokes[c] || null;
   WR.strokeCount = (c) => (WR.strokeData(c) ? WR.strokeData(c).strokes.length : 0);

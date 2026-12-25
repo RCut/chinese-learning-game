@@ -17,7 +17,7 @@
   function block(c, multi) {
     const info = WR.info(c), sd = WR.strokeData(c);
     if (!info || !sd) return '';
-    const title = multi ? `<div class="howto-ch"><span class="hz">${U.esc(c)}</span> <span class="sub">${U.esc(info.pinyin)} · ${U.esc(info.meaning)}</span></div>` : '';
+    const title = multi ? `<div class="howto-ch"><span class="hz">${U.esc(c)}</span> <span class="sub">${U.esc(info.pinyin)} · ${U.esc(MSC.writing.meaning(c))}</span></div>` : '';
     if (!WR.isMastered(c)) {
       return `<div class="howto-char">${title}<div class="howto-lock">Master Wang can teach you this.
         <button class="btn btn-ghost btn-sm" data-click="go-wang">Visit Master Wang</button></div></div>`;

@@ -127,7 +127,7 @@
     const cs = J.charStatus(u), info = (c) => WR.info(c) || {};
     if (!u.core.length && !u.extra.length) return `<div class="box"><div class="box-sm">No new characters in this unit — time to use what you have written.</div></div><div class="actions">${nextStepBtn(u, 'write')}</div>`;
     // every card can be tapped to write that one character — learned or not
-    const card = (x, pick) => `<button type="button" class="jy-char ${x.done ? 'done' : ''} ${pick && extraSel.has(x.c) ? 'sel' : ''}" data-click="${pick ? 'jy-extra-toggle' : 'jy-write-one'}" data-arg="${U.esc(x.c)}" ${pick ? `aria-pressed="${extraSel.has(x.c)}"` : ''} title="${pick ? 'Tick to write it' : x.done ? 'Write it again' : 'Write it'}"><div class="jy-char-hz hz">${U.esc(x.c)}</div><div class="jy-char-meta"><b>${U.esc(info(x.c).pinyin || '')}</b> ${U.esc(info(x.c).meaning || '')}${x.done ? ' ✓' : ''}</div></button>`;
+    const card = (x, pick) => `<button type="button" class="jy-char ${x.done ? 'done' : ''} ${pick && extraSel.has(x.c) ? 'sel' : ''}" data-click="${pick ? 'jy-extra-toggle' : 'jy-write-one'}" data-arg="${U.esc(x.c)}" ${pick ? `aria-pressed="${extraSel.has(x.c)}"` : ''} title="${pick ? 'Tick to write it' : x.done ? 'Write it again' : 'Write it'}"><div class="jy-char-hz hz">${U.esc(x.c)}</div><div class="jy-char-meta"><b>${U.esc(info(x.c).pinyin || '')}</b> ${U.esc(WR.meaning(x.c))}${x.done ? ' ✓' : ''}</div></button>`;
     if (!cs.core.length) { /* only extras */ }
     return `<div class="box"><div class="box-title">✍️ Write ${cs.core.length ? 'these characters' : 'extra characters'}</div>
         <div class="box-sm">${cs.core.length ? 'The simplest characters of this unit. Master Wang shows you how, stroke by stroke; the test asks for these.' : 'Optional.'}</div>
@@ -233,7 +233,7 @@
     run.correct += pts;
     if (pts < 1) run.missed.push(q);
     J.record(q, { mistakes: ok ? st.mistakes : st.mistakes + 1, hint: ok ? Math.max(st.hint, st.peeked ? 1 : 0) : 3 });
-    if (q.reveal && (ok || run.exam)) say(q.reveal.say || q.reveal.hanzi);
+    if (q.reveal && q.reveal.hanzi && q.type !== 'dialogue' && (ok || run.exam)) say(q.reveal.hanzi);   // a dialogue is not read out again after the answer
     render();
   }
   function wrong(msg) { run.st.mistakes++; run.st.msg = msg; if (run.st.mistakes >= 2 && cur().type === 'build') run.st.hint = Math.max(run.st.hint, 1); render(); }

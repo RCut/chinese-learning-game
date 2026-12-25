@@ -6,7 +6,7 @@
  *  [data-click]           ordinary button: runs MSC.actions[name](arg, el)
  */
 (function (MSC) {
-  const G = { timer: null, el: null, long: false, x: 0, y: 0, touch: false, suppressUntil: 0 };
+  const G = { timer: null, el: null, long: false, x: 0, y: 0, touch: false, suppressUntil: 0, suppressEl: null };
   const tip = () => document.getElementById('tooltip');
 
   function showTip(el) {
@@ -59,7 +59,7 @@
     }, { passive: true });
     document.addEventListener('touchend', () => {
       if (G.el) {
-        G.suppressUntil = Date.now() + 450;      // swallow the ghost click that follows a handled tap
+        G.suppressUntil = Date.now() + 450; G.suppressEl = G.el;      // swallow the ghost click that follows a handled tap
         if (!G.long) run(G.el);
       }
       reset();
@@ -78,14 +78,17 @@
     document.addEventListener('mouseup', () => {
       if (G.touch) return;
       if (G.el) {
-        G.suppressUntil = Date.now() + 450;      // the click that follows must not reach a button around the word (a tip row would open/close after a hold)
-        if (!G.long) run(G.el);
+        if (G.long) { G.suppressUntil = Date.now() + 450; G.suppressEl = G.el; }      // after a hold, the click that follows must not reach a button around the word (a tip row would open/close); a short click still does, as before
+        else run(G.el);
       }
       reset();
     });
     document.addEventListener('contextmenu', (e) => { if (target(e)) e.preventDefault(); });
 
-    document.addEventListener('click', (e) => { if (Date.now() < G.suppressUntil) { e.preventDefault(); e.stopPropagation(); } }, true);
+    document.addEventListener('click', (e) => {   // swallow only the click that belongs to the press we just handled (the word, or a button around it) — never a click somewhere else
+      const se = G.suppressEl;
+      if (Date.now() < G.suppressUntil && se && e.target && (se.contains(e.target) || e.target.contains(se))) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
     document.addEventListener('click', (e) => {
       const say = e.target.closest('[data-say]');
       if (say) { MSC.speech.say(say.getAttribute('data-say'), say); return; }

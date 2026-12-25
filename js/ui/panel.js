@@ -194,7 +194,7 @@
     const sign = o.text && o.text.length
       ? `<div class="box green"><div class="kicker" style="margin-bottom:4px">The sign says</div><div class="sign-lines">${o.text.map((l) => UI.sentence(l, { size: 'md', speaker: true })).join('')}</div></div>` : '';
     const body = word + sign;
-    return `<div class="stack">${head(o.sprite || o.id, e ? U.capitalize(e.english.split(/[\/;(]/)[0].trim()) : o.hanzi, o.hanzi, sub)}
+    return `<div class="stack">${head(o.sprite || o.id, e ? U.capitalize(e.english.split(/ \/ |[;(]/)[0].trim()) : o.hanzi, o.hanzi, sub)}
       ${body}${o.note ? `<div class="box amber box-sm">${UI.richText(o.note)}</div>` : ''}
       ${o.listen && o.listen.length ? `<button type="button" class="btn btn-dark btn-block" data-click="obj-listen" data-arg="${U.esc(o.id)}">🎧 ${U.esc(o.listenTitle || 'Listen — what did you hear?')}</button>` : ''}
       <div class="sub">${o.listen && o.listen.length ? 'Listen and pick what you heard — just for your ears, it doesn’t change your scores.' : 'Nothing to do here — just learn the word. It is in your notebook now.'}</div></div>`;

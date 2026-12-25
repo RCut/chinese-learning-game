@@ -64,7 +64,7 @@
     const cards = offer.chars.map((c) => {
       const info = WR.info(c), on = picked.has(c);
       return `<button type="button" class="offer-card ${on ? 'on' : ''}" data-click="wang-pick" data-arg="${U.esc(c)}" aria-pressed="${on}">
-        <span class="oc-hz hz">${U.esc(c)}</span><span class="oc-py">${U.esc(info.pinyin)}</span><span class="oc-mean">${U.esc(info.meaning)}</span>
+        <span class="oc-hz hz">${U.esc(c)}</span><span class="oc-py">${U.esc(info.pinyin)}</span><span class="oc-mean">${U.esc(WR.meaning(c))}</span>
         <span class="oc-n num">${WR.strokeCount(c)} strokes</span></button>`;
     }).join('');
     const canReshuffle = WR.poolLeft() > D.lessonSize;
@@ -121,7 +121,7 @@
   A['wang-pick'] = (c) => {
     const need = Math.min(D.lessonSize, WR.offer().chars.length);
     if (picked.has(c)) picked.delete(c);
-    else if (picked.size < need) { picked.add(c); MSC.speech.say(c); }
+    else if (picked.size < need) { picked.add(c); MSC.speech.say(WR.spoken(c)); }
     else { MSC.log.say(`You have ${need} already — tap one to put it back.`); return; }
     refresh(false);
   };

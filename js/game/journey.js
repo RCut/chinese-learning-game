@@ -57,7 +57,7 @@
   J.reviewWords = (u) => J.unitWords(u).filter((w) => !u.words.includes(w) && J.known(u).includes(w) && !(DATA.names || []).includes(w));
   const norm = (t) => String(t || '').replace(/[^\u3400-\u9fff]/g, '');
   const exactPhrase = (hanzi) => PH.find(hanzi).find((x) => x.norm === norm(hanzi)) || null;
-  const short = (w) => ((D.get(w) || {}).english || '').split(/[\/;(]/)[0].trim();
+  const short = (w) => ((D.get(w) || {}).english || '').split(/ \/ |[;(]/)[0].trim();
   J.short = short;
   const wordsOf = (t) => D.segment(t).flatMap((x) => (x.kind === 'word' ? [x.hanzi] : x.kind === 'number' ? x.parts : []));
   J.wordsOf = wordsOf;
@@ -154,11 +154,11 @@
       if (d.pick && (!d.question || Math.random() < 0.5)) {        // several right answers: tap every item that fits
         const options = U.shuffle([...d.pick.right, ...d.pick.wrong]);
         const answer = d.pick.right.map((w) => options.indexOf(w));
-        return { type: 'dialogue', multi: true, key: d.title, dialogue: d, say, prompt: d.pick.english, options, answer, scored: false, reveal: { hanzi: d.pick.right.join('、'), english: d.pick.right.map(short).join(' · '), say } };   // just the answer — not the whole dialogue again
+        return { type: 'dialogue', multi: true, key: d.title, dialogue: d, say, prompt: d.pick.english, options, answer, scored: false, reveal: { hanzi: d.pick.right.join('、'), english: d.pick.right.map(short).join(' · ') } };   // just the answer — not the whole dialogue again
       }
       const right = d.question.options[0];
       const options = U.shuffle(d.question.options.slice());
-      return { type: 'dialogue', key: d.title, dialogue: d, say: d.lines.map((l) => l.hanzi).join(' '), prompt: d.question.english, options, answer: options.indexOf(right), scored: false, reveal: { hanzi: '', english: right, say } };
+      return { type: 'dialogue', key: d.title, dialogue: d, say: d.lines.map((l) => l.hanzi).join(' '), prompt: d.question.english, options, answer: options.indexOf(right), scored: false, reveal: { hanzi: '', english: right } };
     },
     char(c, u) {
       const info = WR.info(c);

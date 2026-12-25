@@ -311,6 +311,17 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
     return true;
   }));
 
+  ok('answering a dialogue question does not read the dialogue out again', await p.evaluate(async () => {
+    const u = MSC.journey.unit('l1u3'); let q;
+    for (let k = 0; k < 60 && !q; k++) q = MSC.journey.questions(u, 'use').find((x) => x.type === 'dialogue' && !x.multi);
+    if (!q) return false;
+    MSC.journeyUI.preview('l1u3', q); window.__said.length = 0;
+    MSC.actions['jy-pick'](q.answer);
+    return window.__said.filter((t) => /[\u4e00-\u9fff]/.test(t)).length === 0;
+  }));
+
+  ok('a character that only lives inside a word is read aloud as that word (什 → 什么, not “shí”)', await p.evaluate(() => MSC.writing.spoken('什') === '什么' && MSC.writing.spoken('咖') === '咖啡' && MSC.writing.spoken('我') === '我'));
+
   console.log('— holding a word inside a tip row shows its meaning and does not open/close the tip');
   await p.evaluate(() => { MSC.actions.mode('journey'); MSC.actions['jy-open']('l1u1'); MSC.actions['jy-tip'] && document.querySelectorAll('.jy-tip-btn.on').forEach((e) => e.click()); for (let i = 0; i < 9; i++) MSC.actions['jy-more'](); });
   ok('a tip row with a word in its title: holding the word → tooltip, tip stays closed; tapping the row opens it', await (async () => {

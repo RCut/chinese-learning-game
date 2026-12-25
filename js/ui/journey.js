@@ -75,7 +75,7 @@
   const tipCard = (u, t) => {
     const ex = (x) => `<div class="jy-tip-ex ${x.bad ? 'bad' : ''}"><span class="mk">${x.bad ? '✗' : '✓'}</span><span><span class="hz">${UI.signHtml(x.hanzi)}</span><small>${U.esc(D.sentencePinyin(x.hanzi))}</small><em>${U.esc(x.english)}</em></span></div>`;
     const list = (t.list || []).map((x) => `<div class="jy-tip-ex"><span class="mk">•</span><span><span class="hz">${UI.signHtml(x.hanzi)}</span><small>${U.esc(D.sentencePinyin(x.hanzi.replace(/[\/]/g, ' ')))}</small><em>${U.esc(x.when)} — ${U.esc(x.english)}</em></span></div>`).join('');
-    return `<div class="box amber jy-tip-card"><b>${UI.zhInline(t.title)}</b><div class="box-sm">${UI.zhInline(t.text)}</div>${list}${(t.examples || []).map(ex).join('')}</div>`;
+    return `<div class="box amber jy-tip-card"><b>${UI.zhInline(t.title)}</b><div class="box-sm">${UI.zhInline(t.text, J.isNewIn(u))}</div>${list}${(t.examples || []).map(ex).join('')}</div>`;
   };
   const tipsFor = (u, i) => (u.tips || []).filter((t) => tipLine(u, t) === i).map((t) => {
     const k = tipKey(u, t), on = openTips.has(k);
@@ -99,7 +99,7 @@
       return `<div class="jy-line ${l.who}">${body}${nw.length ? `<div class="jy-new"><span class="kicker">New</span><div class="jy-words">${nw.map(wordCard).join('')}</div></div>` : ''}${tipsFor(u, i)}</div>`;
     }).join('');
     const done = meetI >= u.scene.length;
-    const grammar = done ? `<div class="jy-grammar">${J.grammar(u).map((g) => UI.grammarCard(g)).join('')}</div>` : '';
+    const grammar = done ? `<div class="jy-grammar">${J.grammar(u).map((g) => UI.grammarCard(g, { isNew: J.isNewIn(u) })).join('')}</div>` : '';
     // after the scene the unit's conversations follow one after another: the first one appears by itself,
     // a small Next under the newest one brings the next (and goes away); Continue comes after the last one
     const ds = u.dialogues || [], shownN = Math.min(dlgN, ds.length);

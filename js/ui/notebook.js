@@ -212,7 +212,7 @@
         const shown = mine.filter((x) => match(x.g));
         if (q && !(met && shown.length)) return '';
         const go = S.mode === 'journey' ? `<button type="button" class="btn btn-ghost btn-sm" data-click="gram-unit" data-arg="${u.id}">Open the unit →</button>` : '';
-        const body = met ? `<div class="gram-list">${shown.map((x) => UI.grammarCard(x.g, { plain: true })).join('')}</div>`
+        const body = met ? `<div class="gram-list">${shown.map((x) => UI.grammarCard(x.g, { plain: true, isNew: J.isNewIn(u) })).join('')}</div>`
           : `<div class="sub locked">🔒 ${mine.map((x) => UI.zhInline(x.g.title)).join(' · ')} — meet “${U.esc(u.title)}” in the learning journey.</div>`;
         return `<div class="chapter gram-unit ${met ? '' : 'is-locked'}"><div class="row between"><h4>${i + 1}. ${U.esc(u.title)}</h4><span class="row" style="gap:6px">${go}</span></div>${body}</div>`;
       }).join('');

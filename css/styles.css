@@ -606,7 +606,7 @@ body.practice-open { overflow: hidden; }
 .tile-btn.jy-tile { display: inline-flex; flex-direction: column; align-items: center; }
 
 .zi { display: inline; line-height: 1.5; margin: 0 1px; border-bottom: 1.5px dotted rgba(180,83,9,.55); cursor: pointer; }   /* dotted = press and hold for the meaning */
-.zi .zi-en { font-style: italic; color: #7c3aed; font-weight: 500; }   /* meaning: violet, no brackets */
+
 
 /* journey: blurred translations you can peek at, and the extra conversations (one at a time) */
 .jy-veil { transition: filter .15s; }
@@ -650,3 +650,8 @@ button.jy-char.sel { outline: 3px solid #f97316; background: #fff7ed; }
 .gram-unit > .row { align-items: center; gap: 10px; margin: 0 0 10px; }
 .gram-unit > .row h4 { margin: 0; }
 .gram-unit > .sub.locked { margin-top: 0; line-height: 1.5; }
+
+/* a word met for the first time inside a tip or grammar text: pinyin and meaning written out right after it */
+.zi-note { font-size: .82em; margin: 0 4px 0 3px; white-space: normal; }
+.zi-note .zi-py { color: #0e7490; font-weight: 600; }
+.zi-note .zi-en { color: #7c3aed; font-style: italic; font-weight: 500; }

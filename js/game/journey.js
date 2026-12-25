@@ -30,6 +30,8 @@
   J.state = peek;
   /** a unit's grammar points (data may hold one point or a list) */
   J.grammar = (u) => (!u || !u.grammar ? [] : Array.isArray(u.grammar) ? u.grammar : [u.grammar]);
+  /** is this word met for the first time in unit u? (not part of any earlier unit) — its pinyin and meaning are written out in tips and grammar */
+  J.isNewIn = (u) => { const before = new Set(DATA.units.slice(0, DATA.units.indexOf(u)).flatMap((x) => x.words || [])); return (w) => !before.has(w); };
   J.passed = (id) => !!peek(id).passed;
   J.stepDone = (id, step) => !!peek(id).passed || !!peek(id).steps[step];
   J.markStep = (id, step) => { if (!rec(id).steps[step]) { rec(id).steps[step] = true; save(); } };

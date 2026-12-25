@@ -27,14 +27,17 @@
   }).join('');
 
   /** English prose with Chinese in it, for learners who can't read hanzi yet: every Chinese run is shown as plain hanzi (tap to hear, press and hold — or hover — for its pinyin and meaning; nothing is spelled out, word-by-word glosses mislead for longer phrases). Discovers nothing. */
-  UI.zhInline = (text) => {
+  UI.zhInline = (text, isNew) => {
     const toks = D.segment(text); let out = '', run = [], ti = 0;
     const flush = () => {
       if (!run.length) return;
       const hz = run.map((t) => t.hanzi).join('');
       const py = run.map((t) => D.tokenPinyin(t)).join(' ');
       const en = run.map((t) => D.tokenEnglish(t)).filter(Boolean).join(' · ');
-      out += `<span class="zi zt sign-zt" data-zh-interactive="1" data-speak="${U.esc(hz)}" data-tip-zh="${U.esc(`${hz} (${py})`)}" data-tip-en="${U.esc(en)}"><b class="hz">${U.esc(hz)}</b></span>`;
+      // isNew(word): words met for the first time — their pinyin and meaning are written out right after them (no tapping needed)
+      const fresh = isNew ? run.filter((t) => isNew(t.hanzi)) : [];
+      const note = fresh.length ? `<span class="zi-note"><span class="zi-py">${U.esc(py)}</span> <span class="zi-en">${U.esc(fresh.map((t) => D.tokenEnglish(t).split(/ \/ |[;(]/)[0].trim()).filter(Boolean).join(' · '))}</span></span>` : '';
+      out += `<span class="zi zt sign-zt" data-zh-interactive="1" data-speak="${U.esc(hz)}" data-tip-zh="${U.esc(`${hz} (${py})`)}" data-tip-en="${U.esc(en)}"><b class="hz">${U.esc(hz)}</b></span>${note}`;
       run = [];
     };
     toks.forEach((t) => { ti++; if (t.kind === 'text') { flush(); out += U.esc(t.text); } else if (t.kind === 'unknown') { flush(); out += U.esc(t.hanzi); } else run.push(t); });
@@ -43,7 +46,7 @@
   };
 
   /** A grammar point { title, text, examples } in its orange frame (journey Meet step and the notebook's Grammar tab). Discovers nothing; opts.plain shows the translations unblurred. */
-  UI.grammarCard = (g, opts = {}) => `<div class="box gram-card"><div class="kicker gram-kicker">📐 Grammar</div><b class="gram-title">${UI.zhInline(g.title)}</b><div class="box-sm">${UI.zhInline(g.text)}</div>${(g.examples || []).map((x) => UI.sentence(x, { size: 'md', discover: false, plain: !!opts.plain })).join('')}</div>`;
+  UI.grammarCard = (g, opts = {}) => `<div class="box gram-card"><div class="kicker gram-kicker">📐 Grammar</div><b class="gram-title">${UI.zhInline(g.title)}</b><div class="box-sm">${UI.zhInline(g.text, opts.isNew)}</div>${(g.examples || []).map((x) => UI.sentence(x, { size: 'md', discover: false, plain: !!opts.plain })).join('')}</div>`;
 
   /** Mixed English/Chinese text (hints). Chinese runs become tappable tokens. */
   UI.richText = (text) => D.segment(text).map(tokenHtml).join('');

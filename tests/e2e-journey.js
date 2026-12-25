@@ -12,7 +12,7 @@ async function solve(p, wrongFirst = 0) {
     if (!q) break;
     const bad = n < wrongFirst; n++;
     if (q.multi) {
-      const tog = async (i) => p.click(`#journey-root [data-click="jy-toggle"][data-arg="${i}"]`);
+      const tog = async (i) => p.click(`#journey-root [data-click="jy-toggle"][data-arg="${i}"]`, { position: { x: 12, y: 6 } });   // the top edge: the middle can be a blurred gloss (tap = peek)
       if (bad) { await tog(q.answer[0]); await p.click('[data-click="jy-check"]'); }        // too few: wrong in the test, "almost" in practice
       if (await p.$('[data-click="jy-next"]') === null) {
         for (const i of q.answer) if (!(bad && i === q.answer[0])) await tog(i);
@@ -263,12 +263,12 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   ok('…its items are Chinese words with blurred meanings', await m.evaluate(() => document.querySelectorAll('.jy-chip').length >= 4 && document.querySelectorAll('.jy-chip .jy-gloss:not(.open)').length >= 4));
   const multiAns = () => m.evaluate(() => MSC.journeyUI.current().answer);
   let ans = await multiAns();
-  await m.click(`[data-click="jy-toggle"][data-arg="${ans[0]}"]`); await m.click('[data-click="jy-check"]'); await m.waitForTimeout(80);
+  await m.click(`[data-click="jy-toggle"][data-arg="${ans[0]}"]`, { position: { x: 12, y: 6 } }); await m.click('[data-click="jy-check"]'); await m.waitForTimeout(80);
   ok('practice: too few picked → “almost”, not done', await m.evaluate(() => /Almost/.test(document.querySelector('.pr-msg').textContent) && !document.querySelector('.jy-fb')));
   const wrongIdx = await m.evaluate(() => { const q = MSC.journeyUI.current(); return q.options.findIndex((o, i) => !q.answer.includes(i)); });
-  await m.click(`[data-click="jy-toggle"][data-arg="${wrongIdx}"]`); await m.click('[data-click="jy-check"]'); await m.waitForTimeout(80);
+  await m.click(`[data-click="jy-toggle"][data-arg="${wrongIdx}"]`, { position: { x: 12, y: 6 } }); await m.click('[data-click="jy-check"]'); await m.waitForTimeout(80);
   ok('practice: a wrong pick is struck out', await m.evaluate((w) => document.querySelector(`[data-click="jy-toggle"][data-arg="${w}"]`).classList.contains('bad'), wrongIdx));
-  for (const i of ans.slice(1)) await m.click(`[data-click="jy-toggle"][data-arg="${i}"]`);
+  for (const i of ans.slice(1)) await m.click(`[data-click="jy-toggle"][data-arg="${i}"]`, { position: { x: 12, y: 6 } });
   await m.click('[data-click="jy-check"]'); await m.waitForTimeout(80);
   ok('all the right ones → done', await m.evaluate(() => !!document.querySelector('.jy-fb')));
   await fits('a tap-all question');
@@ -321,6 +321,16 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   }));
 
   ok('a character that only lives inside a word is read aloud as that word (什 → 什么, not “shí”)', await p.evaluate(() => MSC.writing.spoken('什') === '什么' && MSC.writing.spoken('咖') === '咖啡' && MSC.writing.spoken('我') === '我'));
+
+  console.log('— new words in tips and grammar are explained in place');
+  ok('a tip writes out pinyin and meaning for words met for the first time, not for older ones; its header stays concise', await p.evaluate(() => {
+    const u = MSC.journey.unit('l1u2'); MSC.actions['jy-open']('l1u2'); for (let i = 0; i < 12; i++) MSC.actions['jy-more']();
+    document.querySelectorAll('.jy-tip-btn:not(.on)').forEach((e) => e.click());
+    const card = document.querySelector('.jy-tip-card'); if (!card) return false;
+    const notes = [...card.querySelectorAll('.zi-note')].map((n) => n.textContent);
+    const header = document.querySelector('.jy-tip-btn'); const isNew = MSC.journey.isNewIn(u);
+    return notes.length >= 1 && notes.every((t) => /[a-zāáǎàēéěèīíǐìōóǒòūúǔùü]/i.test(t)) && !header.querySelector('.zi-note') && isNew('几') && !isNew('你');
+  }));
 
   console.log('— holding a word inside a tip row shows its meaning and does not open/close the tip');
   await p.evaluate(() => { MSC.actions.mode('journey'); MSC.actions['jy-open']('l1u1'); MSC.actions['jy-tip'] && document.querySelectorAll('.jy-tip-btn.on').forEach((e) => e.click()); for (let i = 0; i < 9; i++) MSC.actions['jy-more'](); });

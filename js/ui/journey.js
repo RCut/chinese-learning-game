@@ -77,6 +77,21 @@
     const list = (t.list || []).map((x) => `<div class="jy-tip-ex"><span class="mk">•</span><span><span class="hz">${UI.signHtml(x.hanzi)}</span><small>${U.esc(D.sentencePinyin(x.hanzi.replace(/[\/]/g, ' ')))}</small><em>${U.esc(x.when)} — ${U.esc(x.english)}</em></span></div>`).join('');
     return `<div class="box amber jy-tip-card"><b>${UI.zhInline(t.title)}</b><div class="box-sm">${UI.zhInline(t.text, J.isNewIn(u))}</div>${list}${(t.examples || []).map(ex).join('')}</div>`;
   };
+  /**
+   * Grammar frames are paced: each point sits right after the first line (scene, then conversations) that mentions its `about`;
+   * two points never share a line — a later one moves to the next line.
+   */
+  const gramAnchors = (u) => {
+    const order = [...u.scene.map((l, i) => ({ key: i, hanzi: l.hanzi })), ...(u.dialogues || []).flatMap((d, di) => d.lines.map((l, k) => ({ key: `${di}:${k}`, hanzi: l.hanzi })))];
+    let prev = -1;
+    return J.grammar(u).map((g) => {
+      let pos = g.about ? order.findIndex((x) => x.hanzi.includes(g.about)) : -1;
+      if (pos < 0) pos = u.scene.length - 1;
+      pos = Math.min(Math.max(pos, prev + 1), order.length - 1); prev = pos;
+      return { g, key: order[pos].key };
+    });
+  };
+  const grammarFor = (u, i) => { const cs = gramAnchors(u).filter((x) => x.key === i); return cs.length ? `<div class="jy-grammar">${cs.map((x) => UI.grammarCard(x.g, { isNew: J.isNewIn(u) })).join('')}</div>` : ''; };
   const tipsFor = (u, i) => (u.tips || []).filter((t) => tipLine(u, t) === i).map((t) => {
     const k = tipKey(u, t), on = openTips.has(k);
     return `<div class="jy-tip"><button type="button" class="jy-tip-btn ${on ? 'on' : ''}" data-click="jy-tip" data-arg="${U.esc(k)}" aria-expanded="${on}"><span class="jy-tip-ico">💡</span><span class="jy-tip-title">${UI.zhInline(t.title)}</span><span class="jy-tip-chev" aria-hidden="true">${on ? '▴' : '▾'}</span></button>${on ? tipCard(u, t) : ''}</div>`;
@@ -85,7 +100,7 @@
   /** one of the unit's short extra conversations (the same words in another everyday situation): ▶ plays it all */
   const speaker = (who) => `<span class="jy-who"><b class="hz">${U.esc(who)}</b> ${U.esc(D.sentencePinyin(who))} <em>· ${U.esc((J.speakers || {})[who] || '')}</em></span>`;
   function dialogueCard(u, d, di) {
-    const lines = d.lines.map((l, k) => `<div class="jy-dline">${speaker(l.who)}${UI.sentence(l, { size: 'md', discover: false })}${tipsFor(u, `${di}:${k}`)}</div>`).join('');
+    const lines = d.lines.map((l, k) => `<div class="jy-dline">${speaker(l.who)}${UI.sentence(l, { size: 'md', discover: false })}${tipsFor(u, `${di}:${k}`)}${grammarFor(u, `${di}:${k}`)}</div>`).join('');
     const n = (u.dialogues || []).length;
     return `<div class="box jy-dlg"><div class="jy-dlg-head"><div><div class="kicker">More conversations · ${di + 1} of ${n}</div><b>${U.esc(d.title)}</b></div><button type="button" class="btn btn-ghost btn-sm" data-click="jy-dlg-play" data-arg="${di}">▶ Play</button></div>${lines}</div>`;
   }
@@ -96,17 +111,16 @@
       const body = l.who === 'npc'
         ? `<div class="box">${UI.sentence(l, { size: 'lg', discover: false })}</div>`
         : `<div class="box sky"><span class="kicker">You say</span>${UI.sentence(l, { size: 'lg', discover: false })}</div>`;
-      return `<div class="jy-line ${l.who}">${body}${nw.length ? `<div class="jy-new"><span class="kicker">New</span><div class="jy-words">${nw.map(wordCard).join('')}</div></div>` : ''}${tipsFor(u, i)}</div>`;
+      return `<div class="jy-line ${l.who}">${body}${nw.length ? `<div class="jy-new"><span class="kicker">New</span><div class="jy-words">${nw.map(wordCard).join('')}</div></div>` : ''}${tipsFor(u, i)}${grammarFor(u, i)}</div>`;
     }).join('');
     const done = meetI >= u.scene.length;
-    const grammar = done ? `<div class="jy-grammar">${J.grammar(u).map((g) => UI.grammarCard(g, { isNew: J.isNewIn(u) })).join('')}</div>` : '';
     // after the scene the unit's conversations follow one after another: the first one appears by itself,
     // a small Next under the newest one brings the next (and goes away); Continue comes after the last one
     const ds = u.dialogues || [], shownN = Math.min(dlgN, ds.length);
     const more = shownN < ds.length ? '<div class="jy-dlg-more"><button type="button" class="btn btn-ghost btn-sm" data-click="jy-dlg-next">Next →</button></div>' : '';
     const dlgs = done && ds.length ? `<div class="jy-dlgs">${ds.slice(0, shownN).map((d, k) => dialogueCard(u, d, k)).join('')}${more}</div>` : '';
     const next = !done ? '<button type="button" class="btn btn-primary grow" data-click="jy-more">Next →</button>' : more ? '' : nextStepBtn(u, 'meet');
-    return `${lines}${grammar}${dlgs}<div class="actions">${next}</div>`;
+    return `${lines}${dlgs}<div class="actions">${next}</div>`;
   }
 
   const intro = (u, s) => {

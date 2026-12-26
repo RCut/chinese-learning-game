@@ -16,8 +16,9 @@
  *                optional pick: { english, right: [words], wrong: [words] } — a "tap all that fit" question with
  *                words of this or earlier units (the game asks it or `question`, at random)
  *   tips[]       up to 3 real-life tips { about, title, text, examples?, list? } — the 💡 shows where `about` first appears
- *   grammar      { title, text, examples: [{ hanzi, english }] } — or a list of them when a unit teaches more than one point.
- *                All of them are collected in the notebook's Grammar tab.
+ *   grammar      { about, title, text, examples: [{ hanzi, english }] } — or a list of them when a unit teaches more than one point.
+ *                `about` is a word/phrase from the scene or a conversation: the grammar frame appears right after the first line that says it
+ *                (never two frames on the same line — a later point moves to the next line). All of them are collected in the notebook's Grammar tab.
  *   core[]       characters you write in this unit and are tested on (2–4; each must be a building block or made of earlier ones)
  *   extra[]      optional characters that appear in this unit's words (bonus, never tested)
  *   ready        false → shown on the path as "coming soon"
@@ -79,9 +80,9 @@
             question: { english: 'How is Xiao Wang?', options: ['Well too', 'Not well', 'He does not say'] } },
         ],
         grammar: [
-          { title: 'Questions with 吗 and 呢, and 是 / 不是', text: 'Put 吗 at the end of a statement to make a yes/no question. 呢 bounces a question back: 你呢？ = “and you?”. 是 is “to be” — say 不是 for “am not / is not”.',
+          { about: '吗', title: 'Questions with 吗 and 呢, and 是 / 不是', text: 'Put 吗 at the end of a statement to make a yes/no question. 呢 bounces a question back: 你呢？ = “and you?”. 是 is “to be” — say 不是 for “am not / is not”.',
           examples: [{ hanzi: '你是老师吗？', english: 'Are you a teacher?' }, { hanzi: '我不是老师。', english: 'I am not a teacher.' }, { hanzi: '我是学生，你呢？', english: 'I am a student, and you?' }] },
-          { title: '我朋友 — “my friend”, with nothing in between', text: 'To say “my friend” or “my teacher”, put 我 straight in front: 我朋友, 我老师. Chinese needs no extra word for people close to you (a longer word, 的, comes later, in the next unit). 她, 他 and 你 work the same way.',
+          { about: '我朋友', title: '我朋友 — “my friend”, with nothing in between', text: 'To say “my friend” or “my teacher”, put 我 straight in front: 我朋友, 我老师. Chinese needs no extra word for people close to you (a longer word, 的, comes later, in the next unit). 她, 他 and 你 work the same way.',
           examples: [{ hanzi: '她是我朋友。', english: 'She is my friend.' }, { hanzi: '他是我老师。', english: 'He is my teacher.' }, { hanzi: '我朋友是学生。', english: 'My friend is a student.' }] }
         ],
         tips: [
@@ -128,9 +129,9 @@
             question: { english: 'How old is the boy?', options: ['4', '10', '14'] } },
         ],
         grammar: [
-          { title: 'Numbers 11–99 and asking “how many / how old”', text: 'Ten + a digit is 11–19 (十一), a digit + ten is a multiple of ten (二十), and the rest follows (二十五). Phone numbers are read digit by digit. 几 asks about a small number, 多少 about any number.',
+          { about: '二十', title: 'Numbers 11–99 and asking “how many / how old”', text: 'Ten + a digit is 11–19 (十一), a digit + ten is a multiple of ten (二十), and the rest follows (二十五). Phone numbers are read digit by digit. 几 asks about a small number, 多少 about any number.',
           examples: [{ hanzi: '十五', english: '15' }, { hanzi: '九十九', english: '99' }, { hanzi: '你几岁？', english: 'How old are you? (child)' }, { hanzi: '你的电话是多少？', english: 'What is your phone number?' }] },
-          { title: '的 — whose it is', text: 'Put 的 after a person to say whose something is: 我的 (my, mine), 你的 (your), 她的 (her). The thing comes after it. With family and close friends it is often dropped: 我妈妈.',
+          { about: '的', title: '的 — whose it is', text: 'Put 的 after a person to say whose something is: 我的 (my, mine), 你的 (your), 她的 (her). The thing comes after it. With family and close friends it is often dropped: 我妈妈.',
           examples: [{ hanzi: '我的电话', english: 'my phone number' }, { hanzi: '你的名字', english: 'your name' }, { hanzi: '她的电话是多少？', english: 'What is her phone number?' }] },
         ],
         tips: [
@@ -178,9 +179,9 @@
             pick: { english: 'What does Xiao Li order?', right: ['咖啡', '牛奶'], wrong: ['茶', '水'] } },
         ],
         grammar: [
-          { title: 'Number + measure word + noun', text: 'Between a number and a noun Chinese needs a measure word — here 杯 (cup, glass). “Two” before a measure word is 两, not 二.',
+          { about: '杯', title: 'Number + measure word + noun', text: 'Between a number and a noun Chinese needs a measure word — here 杯 (cup, glass). “Two” before a measure word is 两, not 二.',
           examples: [{ hanzi: '一杯茶', english: 'a cup of tea' }, { hanzi: '两杯咖啡', english: 'two cups of coffee' }, { hanzi: '三杯水', english: 'three glasses of water' }] },
-          { title: '可以 — may I, could you', text: '可以 + a verb asks for permission or a favour; add 吗 to make it a question. Answer 可以 (yes) or 不可以 (no).',
+          { about: '可以', title: '可以 — may I, could you', text: '可以 + a verb asks for permission or a favour; add 吗 to make it a question. Answer 可以 (yes) or 不可以 (no).',
           examples: [{ hanzi: '可以给我一杯水吗？', english: 'Could you give me a glass of water?' }, { hanzi: '我可以喝茶吗？', english: 'May I have some tea?' }, { hanzi: '可以。', english: 'Sure.' }] },
         ],
         tips: [
@@ -217,7 +218,9 @@
             { who: '妈妈', hanzi: '小明，你吃米饭吗？', english: 'Xiao Ming, will you have rice?' },
             { who: '小明', hanzi: '不吃，我吃面包。', english: 'No, I will have bread.' },
             { who: '妈妈', hanzi: '面包好吃吗？', english: 'Is the bread good?' },
-            { who: '小明', hanzi: '很好吃！', english: 'Very tasty!' } ],
+            { who: '小明', hanzi: '很好吃！', english: 'Very tasty!' },
+            { who: '妈妈', hanzi: '你会做面包吗？', english: 'Can you make bread?' },
+            { who: '小明', hanzi: '不会，我会做饺子。', english: 'No, but I can make dumplings.' } ],
             question: { english: 'What does Xiao Ming eat?', options: ['Bread', 'Rice', 'Noodles'] },
             pick: { english: 'Which foods come up?', right: ['米饭', '面包'], wrong: ['饺子', '面条儿', '包子'] } },
           { title: 'At a snack stall', lines: [
@@ -228,9 +231,9 @@
             pick: { english: 'What does Xiao Li order?', right: ['包子', '茶'], wrong: ['饺子', '面条儿', '咖啡', '米饭'] } },
         ],
         grammar: [
-          { title: '想 and 喜欢 + a verb, and 吧', text: '想 (feel like / would like to) and 喜欢 (like) go before another verb: 想吃, 喜欢喝. 吧 at the end makes a suggestion: “let’s …”.',
+          { about: '想', title: '想 and 喜欢 + a verb, and 吧', text: '想 (feel like / would like to) and 喜欢 (like) go before another verb: 想吃, 喜欢喝. 吧 at the end makes a suggestion: “let’s …”.',
           examples: [{ hanzi: '我想吃面条儿。', english: 'I feel like noodles.' }, { hanzi: '我喜欢喝茶。', english: 'I like drinking tea.' }, { hanzi: '我们吃饭吧！', english: 'Let’s eat!' }] },
-          { title: '会 — can (a skill you learned)', text: '会 + a verb says you know how to do something: 我会做饺子. Its negative is 不会. Use it for skills — cooking, languages, driving.',
+          { about: '会', title: '会 — can (a skill you learned)', text: '会 + a verb says you know how to do something: 我会做饺子. Its negative is 不会. Use it for skills — cooking, languages, driving.',
           examples: [{ hanzi: '你会做饺子吗？', english: 'Can you make dumplings?' }, { hanzi: '我会做饺子。', english: 'I can make dumplings.' }, { hanzi: '我不会做饭。', english: 'I can’t cook.' }] },
         ],
         tips: [
@@ -276,9 +279,9 @@
             question: { english: 'Who is hungry?', options: ['Everyone', 'Only Xiao Ming', 'Nobody'] } },
         ],
         grammar: [
-          { title: '有 and 没有; 和 and 都', text: '有 means “to have” and “there is”. Its negative is 没有 (never 不有). 和 joins nouns (爸爸和妈妈), and 都 (“all, both”) goes before the verb.',
+          { about: '有', title: '有 and 没有; 和 and 都', text: '有 means “to have” and “there is”. Its negative is 没有 (never 不有). 和 joins nouns (爸爸和妈妈), and 都 (“all, both”) goes before the verb.',
           examples: [{ hanzi: '我有姐姐。', english: 'I have an older sister.' }, { hanzi: '我没有弟弟。', english: 'I do not have a younger brother.' }, { hanzi: '我们都是学生。', english: 'We are all students.' }] },
-          { title: '不 or 没?', text: 'Two words for “not”. 不 is for now, the future and habits: 不是, 不喝, 不要. 没 is for 有 (没有) and for things that did not happen. 不有 is always wrong.',
+          { about: '没', title: '不 or 没?', text: 'Two words for “not”. 不 is for now, the future and habits: 不是, 不喝, 不要. 没 is for 有 (没有) and for things that did not happen. 不有 is always wrong.',
           examples: [{ hanzi: '我不是老师。', english: 'I am not a teacher.' }, { hanzi: '我不喝牛奶。', english: 'I don’t drink milk.' }, { hanzi: '我没有哥哥。', english: 'I don’t have an older brother.' }] },
         ],
         tips: [
@@ -322,7 +325,7 @@
             { who: '妈妈', hanzi: '太贵了！', english: 'Too expensive!' } ],
             question: { english: 'What does Mum think?', options: ['It is too expensive', 'It is cheap', 'It looks tasty'] } },
         ],
-        grammar: { title: 'Prices, and 太…了', text: 'Prices: number + 块 (钱). The unit comes after the price: 五块钱一斤 (five yuan a jin). Wrap an adjective in 太…了 for “too …” or “so …!”.',
+        grammar: { about: '块', title: 'Prices, and 太…了', text: 'Prices: number + 块 (钱). The unit comes after the price: 五块钱一斤 (five yuan a jin). Wrap an adjective in 太…了 for “too …” or “so …!”.',
           examples: [{ hanzi: '十块钱', english: 'ten yuan' }, { hanzi: '太贵了！', english: 'Too expensive!' }, { hanzi: '太好了！', english: 'Great!' }] },
         tips: [
           { about: '贵', title: 'Bargaining is normal', text: 'At markets and stalls (not in big shops) people bargain. A common start is 太贵了！, then 便宜一点儿，好吗？ — “a little cheaper?”. Walking away often gets you the better price.' },
@@ -366,7 +369,7 @@
             question: { english: 'Where is the tea?', options: ['Over there', 'Right here', 'Next to the school'] },
             pick: { english: 'What does the shop have?', right: ['茶', '水果'], wrong: ['咖啡', '面包', '牛奶'] } },
         ],
-        grammar: { title: '在 — to be at; 去 and 来', text: '在 tells you where someone or something is: person/thing + 在 + place. 去 is to go (away), 来 is to come (here).',
+        grammar: { about: '在', title: '在 — to be at; 去 and 来', text: '在 tells you where someone or something is: person/thing + 在 + place. 去 is to go (away), 来 is to come (here).',
           examples: [{ hanzi: '我在家。', english: 'I am at home.' }, { hanzi: '商店在学校旁边。', english: 'The shop is next to the school.' }, { hanzi: '你来吗？', english: 'Are you coming?' }] },
         tips: [
           { about: '在', title: 'The place comes BEFORE the verb', text: 'Chinese says “I at home eat”: 我在家吃饭. Never put the place at the end. On its own 在 means “to be at”: 我在这儿.' },
@@ -413,9 +416,9 @@
             pick: { english: 'Which times come up?', right: ['昨天', '今天', '晚上'], wrong: ['明天', '早上', '下午'] } },
         ],
         grammar: [
-          { title: 'Time words come before the verb', text: 'Say when first, then what: 我明天去。 Clock time is number + 点, half past is 半, and minutes use 分. Days of the week: 星期 + a number (Sunday is 星期天).',
+          { about: '明天', title: 'Time words come before the verb', text: 'Say when first, then what: 我明天去。 Clock time is number + 点, half past is 半, and minutes use 分. Days of the week: 星期 + a number (Sunday is 星期天).',
           examples: [{ hanzi: '我今天去。', english: 'I am going today.' }, { hanzi: '现在八点十分。', english: 'It is ten past eight.' }, { hanzi: '今天星期一。', english: 'Today is Monday.' }] },
-          { title: '能 — can (it is possible)', text: '能 + a verb says you are able to, because the situation allows it: 你能来吗？ Compare: 会 is a learned skill (我会做饭), 可以 asks permission (我可以喝茶吗？). Negative: 不能.',
+          { about: '能', title: '能 — can (it is possible)', text: '能 + a verb says you are able to, because the situation allows it: 你能来吗？ Compare: 会 is a learned skill (我会做饭), 可以 asks permission (我可以喝茶吗？). Negative: 不能.',
           examples: [{ hanzi: '你能来吗？', english: 'Can you come?' }, { hanzi: '我明天不能来。', english: 'I can’t come tomorrow.' }] },
         ],
         tips: [
@@ -458,7 +461,7 @@
             { who: '妈妈', hanzi: '我们去吃饭吧！', english: 'Let’s go out to eat!' } ],
             question: { english: 'How is the weather?', options: ['Nice', 'Cold', 'Too hot'] } },
         ],
-        grammar: { title: 'Adjectives: 很, 真 and 太…了 — no 是', text: 'In Chinese an adjective is the predicate by itself, with 很 (neutral), 真 (really!) or 太…了 (so / too) in front: 我很高兴. Never 我是高兴.',
+        grammar: { about: '真', title: 'Adjectives: 很, 真 and 太…了 — no 是', text: 'In Chinese an adjective is the predicate by itself, with 很 (neutral), 真 (really!) or 太…了 (so / too) in front: 我很高兴. Never 我是高兴.',
           examples: [{ hanzi: '我很高兴。', english: 'I am happy.' }, { hanzi: '今天真热！', english: 'It is really hot today!' }, { hanzi: '太冷了！', english: 'It is too cold!' }] },
         tips: [
           { about: '真', title: '很, 真 and 太', text: '很 is just a link (see Hello). 真 is “really!”, with feeling: 你真漂亮！ And 太…了 is “so …!”: 太好看了！ The same pattern can be praise or a complaint (太贵了).' },
@@ -501,7 +504,7 @@
             question: { english: 'What does Xiao Ming want for dinner?', options: ['Noodles', 'Dumplings', 'Bread'] },
             pick: { english: 'Which come up in the call?', right: ['商店', '晚上', '面条儿'], wrong: ['学校', '早上', '饺子'] } },
         ],
-        grammar: { title: 'Putting it together', text: 'You now have questions with 吗, 呢, 几, 什么, 哪儿, 多少; measure words; wanting with 想; places with 在 and 去; and times. The order is: who → when → where → what.',
+        grammar: { about: '太好了', title: 'Putting it together', text: 'You now have questions with 吗, 呢, 几, 什么, 哪儿, 多少; measure words; wanting with 想; places with 在 and 去; and times. The order is: who → when → where → what.',
           examples: [{ hanzi: '我明天在家吃饭。', english: 'Tomorrow I will eat at home.' }, { hanzi: '下午我们去商店买水果吧！', english: 'Let’s go to the shop to buy fruit this afternoon!' }] },
         tips: [
           { about: '你今天去哪儿？', title: '去哪儿？ is a greeting', text: 'Asking where someone is going is friendly, not nosy — it is like saying “I see you!”. A vague answer is fine: 去买水果.' },

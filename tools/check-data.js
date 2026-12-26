@@ -453,6 +453,7 @@ texts.forEach(([where, text]) => {
     (Array.isArray(u.grammar) ? u.grammar : [u.grammar]).forEach((g, gi) => {
       if (!g || !g.title || !g.text || !(g.examples || []).length) errors.push(`journey ${u.id}: grammar point ${gi + 1} needs title, text and examples`);
       if (!g) return;
+      if (!g.about || !(u.scene.concat((u.dialogues || []).flatMap((d) => d.lines))).some((l) => l.hanzi.includes(g.about))) errors.push(`journey ${u.id}: grammar point ${gi + 1} needs an \`about\` word that a scene or conversation line says`);
       [g.title, g.text].forEach((t) => D.segment(t || '').forEach((tok) => { if (tok.kind === 'unknown') errors.push(`journey ${u.id} grammar ${gi + 1}: "${tok.hanzi}" is not in the dictionary`); }));
       (g.examples || []).forEach((x, i) => checkText(x.hanzi, `grammar ${gi + 1} example ${i + 1}`));
     });

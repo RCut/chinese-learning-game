@@ -332,6 +332,25 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
     return notes.length >= 1 && notes.every((t) => /[a-zāáǎàēéěèīíǐìōóǒòūúǔùü]/i.test(t)) && !header.querySelector('.zi-note') && isNew('几') && !isNew('你');
   }));
 
+  console.log('— grammar frames are paced');
+  ok('each grammar point comes after the first line that mentions it, never two frames on one line', await p.evaluate(() => {
+    for (const u of MSC.data.journey.units.filter((x) => x.ready !== false)) {
+      MSC.state.journey.units = {}; MSC.actions['jy-open'](u.id); MSC.journey.markStep(u.id, 'meet'); MSC.actions['jy-open'](u.id); MSC.actions['jy-step']('meet');
+      for (let i = 0; i < u.dialogues.length; i++) MSC.actions['jy-dlg-next']();
+      const frames = [...document.querySelectorAll('#journey-root .gram-card')];
+      const n = MSC.journey.grammar(u).length;
+      if (frames.length !== n) return false;
+      const holders = frames.map((f) => f.closest('.jy-line, .jy-dline')); if (new Set(holders).size !== n || holders.some((h) => !h)) return false;
+      const g = MSC.journey.grammar(u)[0]; const line = holders[0]; if (!line.textContent.includes(g.about) && n && !u.scene.some((l) => l.hanzi.includes(g.about))) return false;
+    }
+    return true;
+  }));
+  ok('while the scene is still unfolding, only the frames of lines already shown are there', await p.evaluate(() => {
+    MSC.state.journey.units = {}; MSC.actions['jy-open']('l1u1'); const none = document.querySelectorAll('#journey-root .gram-card').length === 0;
+    for (let i = 0; i < 3; i++) MSC.actions['jy-more']();                  // up to the line with 吗
+    return none && document.querySelectorAll('#journey-root .gram-card').length === 1;
+  }));
+
   console.log('— holding a word inside a tip row shows its meaning and does not open/close the tip');
   await p.evaluate(() => { MSC.actions.mode('journey'); MSC.actions['jy-open']('l1u1'); MSC.actions['jy-tip'] && document.querySelectorAll('.jy-tip-btn.on').forEach((e) => e.click()); for (let i = 0; i < 9; i++) MSC.actions['jy-more'](); });
   ok('a tip row with a word in its title: holding the word → tooltip, tip stays closed; tapping the row opens it', await (async () => {
@@ -348,7 +367,7 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   console.log('— grammar points: orange frames, and the notebook’s Grammar tab');
   ok('every ready level-1 unit has at least one grammar point; some have two', await m.evaluate(() => { const us = MSC.journey.units(1).filter(MSC.journey.ready); return us.every((u) => MSC.journey.grammar(u).length >= 1) && us.filter((u) => MSC.journey.grammar(u).length > 1).length >= 4; }));
   await m.evaluate(() => { MSC.state.journey.units = {}; MSC.journey.markStep('l1u3', 'meet'); MSC.actions.mode('journey'); MSC.actions['jy-open']('l1u3'); MSC.actions['jy-step']('meet'); }); await m.waitForTimeout(150);
-  ok('Meet shows each grammar point in its own orange frame', await m.evaluate(() => { const c = document.querySelectorAll('.jy-grammar .gram-card'); return c.length === 2 && getComputedStyle(c[0]).borderTopColor === 'rgb(249, 115, 22)' && /可以/.test(c[1].textContent); }));
+  ok('Meet shows each grammar point in its own orange frame', await m.evaluate(() => { const c = document.querySelectorAll('.jy-grammar .gram-card'); return c.length === 2 && c[0].closest('.jy-line') !== c[1].closest('.jy-line') && getComputedStyle(c[0]).borderTopColor === 'rgb(249, 115, 22)' && /可以/.test(c[1].textContent); }));
   await m.evaluate(() => { MSC.actions.tab('notebook'); MSC.actions['nb-tab']('grammar'); }); await m.waitForTimeout(150);
   ok('the notebook has a Grammar tab', await m.evaluate(() => document.getElementById('nb-title').textContent === 'My Grammar' && !!document.querySelector('#nb-head [data-arg="grammar"].on')));
   ok('…it shows the points of units you met, locked titles for the rest', await m.evaluate(() => document.querySelectorAll('#vgrid .gram-card').length === 2 && document.querySelectorAll('#vgrid .gram-unit.is-locked').length >= 8 && document.getElementById('nb-total').textContent === '2'));

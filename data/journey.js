@@ -19,7 +19,8 @@
  *   grammar      { about, title, text, examples: [{ hanzi, english }] } — or a list of them when a unit teaches more than one point.
  *                `about` is a word/phrase from the scene or a conversation: the grammar frame appears right after the first line that says it
  *                (never two frames on the same line — a later point moves to the next line). All of them are collected in the notebook's Grammar tab.
- *   core[]       characters you write in this unit and are tested on (2–4; each must be a building block or made of earlier ones)
+ *   core[]       characters you write in this unit and are tested on (2–4; each must be a building block or made of earlier ones;
+ *                a unit may set coreMax to allow more — the Numbers unit makes all of 一…十 mandatory)
  *   extra[]      optional characters that appear in this unit's words (bonus, never tested)
  *   ready        false → shown on the path as "coming soon"
  *
@@ -140,7 +141,7 @@
           { about: '二十', title: '二 or 两?', text: 'Use 二 for counting and in numbers (二十, 一二三). Before a measure word (“two cups”, “two people”) use 两 — you will meet it at the café.',
             examples: [{ hanzi: '两个人。', english: 'Two people.' }, { hanzi: '二个人。', english: 'Not with a measure word', bad: true }] },
         ],
-        core: ['二', '三', '大'], extra: ['九', '四', '五', '六', '七', '岁', '多', '的'],
+        core: ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'], coreMax: 10, extra: ['大', '岁', '多', '的'],
       },
       {
         id: 'l1u3', level: 1, chapter: 'cafe', title: 'At the café', blurb: 'Order drinks, say please and thank you.', goal: 'Order a coffee from Barista Lin.',

@@ -351,6 +351,15 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
     return none && document.querySelectorAll('#journey-root .gram-card').length === 1;
   }));
 
+  ok('Numbers: all of 一…十 are mandatory characters (core), written four at a time', await p.evaluate(() => {
+    const u = MSC.journey.unit('l1u2'); const ten = [...'一二三四五六七八九十'];
+    if (!ten.every((c) => u.core.includes(c))) return false;
+    MSC.state.journey.units = {}; MSC.actions['jy-open']('l1u2'); MSC.actions['jy-step']('write');
+    const cards = document.querySelectorAll('#journey-root .jy-chars')[0].querySelectorAll('button.jy-char').length;
+    const sess = MSC.journey.startWriting(MSC.journey.charStatus(u).coreLeft);
+    return cards === u.core.length && !!sess && MSC.writing.lessonChars().length === 4;
+  }));
+
   console.log('— holding a word inside a tip row shows its meaning and does not open/close the tip');
   await p.evaluate(() => { MSC.actions.mode('journey'); MSC.actions['jy-open']('l1u1'); MSC.actions['jy-tip'] && document.querySelectorAll('.jy-tip-btn.on').forEach((e) => e.click()); for (let i = 0; i < 9; i++) MSC.actions['jy-more'](); });
   ok('a tip row with a word in its title: holding the word → tooltip, tip stays closed; tapping the row opens it', await (async () => {

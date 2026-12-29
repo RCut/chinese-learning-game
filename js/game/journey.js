@@ -340,6 +340,18 @@
     while (qs.length < J.TEST_SIZE && reads.length) qs.push(Q.read(reads.pop(), pool));
     return U.shuffle(qs.slice(0, J.TEST_SIZE));
   };
+  /** The level review: 4–8 mixed questions from each chosen unit (fewer per unit when many are chosen), shuffled together; new questions every call */
+  J.REVIEW_TOTAL = 60;
+  J.reviewPerUnit = (nUnits) => Math.max(4, Math.min(8, Math.round(J.REVIEW_TOTAL / Math.max(1, nUnits))));
+  J.reviewQuestions = (ids) => {
+    const units = ids.map((id) => J.unit(id)).filter((u) => u && J.ready(u));
+    const per = J.reviewPerUnit(units.length);
+    return U.shuffle(units.flatMap((u) => {
+      const qs = J.useQuestions(u), seen = new Set(), pick = [];
+      for (const q of U.shuffle(qs.slice())) { if (pick.length >= per) break; if (seen.has(q.key)) continue; seen.add(q.key); pick.push(Object.assign(q, { unitId: u.id })); }
+      return pick;
+    }));
+  };
   J.questions = (u, step) => ({ listen: J.listenQuestions, say: J.sayQuestions, use: J.useQuestions, test: J.testQuestions }[step] || (() => []))(u);
 
   // ───────────── scoring ─────────────

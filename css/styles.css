@@ -662,3 +662,8 @@ button.jy-char.sel { outline: 3px solid #f97316; background: #fff7ed; }
 .cr-py { font-size: .8em; min-height: 1.2em; color: var(--muted, #6b7280); }
 .cr-w .hz { font-size: 2.2em; line-height: 1.15; }
 .cr-bare .hz { color: #111; }
+.jy-review-card { border-style: dashed; }
+.jy-rv-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 4px; border: 0; border-bottom: 1px solid #eee; background: none; font: inherit; text-align: left; cursor: pointer; }
+.jy-rv-row:last-child { border-bottom: 0; }
+.jy-rv-box { flex: none; width: 24px; height: 24px; border-radius: 7px; border: 2px solid #cbd5e1; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; background: #fff; }
+.jy-rv-row.on .jy-rv-box { background: #3b82f6; border-color: #3b82f6; }

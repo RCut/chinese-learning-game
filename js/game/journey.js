@@ -15,7 +15,7 @@
   S.journey = S.journey || { units: {} };
   J.STEPS = ['meet', 'listen', 'say', 'write', 'use', 'test'];
   J.PASS = 0.7;
-  J.TEST_SIZE = 10;
+  J.TEST_SIZE = 20;
   const PLACE = 'journey';
 
   const rec = (id) => (S.journey.units[id] = S.journey.units[id] || { steps: {}, passed: false, best: 0, tries: 0, skipped: false });
@@ -110,6 +110,33 @@
     return [...new Set(out)].filter((w) => !(DATA.names || []).includes(w));
   };
 
+  // ───────────── wrong options that sound alike ─────────────
+  /** the same sentence with one number nudged (a digit, a swap, ±1…), so the ear has to decide */
+  const numberVariants = (en, n) => {
+    const runs = [...en.matchAll(/\d+/g)].map((m) => ({ i: m.index, t: m[0] }));
+    const out = new Set();
+    for (let k = 0; k < 40 && out.size < n; k++) {
+      const r = U.pick(runs), before = en[r.i - 1], after = en[r.i + r.t.length];
+      let v;
+      if (r.t.length >= 3) { const d = r.t.split(''), j = Math.floor(Math.random() * d.length); if (Math.random() < 0.35 && j < d.length - 1 && d[j] !== d[j + 1]) [d[j], d[j + 1]] = [d[j + 1], d[j]]; else if (j > 0 || r.i === 0 || before === ' ') d[j] = String((Number(d[j]) + 1 + Math.floor(Math.random() * 8)) % 10); v = d.join(''); if (v[0] === '0' && r.t[0] !== '0') continue; }
+      else { const x = Number(r.t), isMin = before === ':', isHour = after === ':'; const c = [x + 1, x - 1, x + 10, x - 10, x + 2, x - 2, (x % 10) * 10 + Math.floor(x / 10)].filter((y) => y !== x && y >= (isMin ? 0 : 1) && y <= (isMin ? 55 : isHour ? 12 : 99)); if (!c.length) continue; v = String(U.pick(c)); if (isMin) v = v.padStart(2, '0'); }
+      if (v === r.t) continue;
+      out.add(en.slice(0, r.i) + v + en.slice(r.i + r.t.length));
+    }
+    return [...out];
+  };
+  /** wrong English options for a heard sentence: other numbers, or the most similar sentences (shared words, same length) */
+  const closeEnglish = (p, all) => {
+    if (/\d/.test(p.english)) { const v = numberVariants(p.english, 3); if (v.length >= 2) return v; }
+    const mine = new Set(wordsOf(p.hanzi)), len = [...norm(p.hanzi)].length;
+    const scored = all.filter((x) => x.english !== p.english).map((x) => {
+      const shared = wordsOf(x.hanzi).filter((w) => mine.has(w)).length, dl = Math.abs([...norm(x.hanzi)].length - len);
+      return { x, sc: shared * 2 - dl + Math.random() };
+    }).sort((a, b) => b.sc - a.sc);
+    return scored.slice(0, 3).map((o) => o.x.english);
+  };
+  J.numberVariants = numberVariants;
+
   const Q = {
     listen(word, pool) {
       const opts = [word, ...optionsFor(word, pool)];
@@ -117,8 +144,7 @@
       return { type: 'listen', key: word, say: word, prompt: 'What did you hear?', options: labels, answer: labels.indexOf(short(word)), scored: false, reveal: { hanzi: word, english: short(word) } };
     },
     phraseListen(p, all) {
-      const others = U.shuffle(all.filter((x) => x.english !== p.english)).slice(0, 2);
-      const labels = U.shuffle([p.english, ...others.map((x) => x.english)]);
+      const labels = U.shuffle([p.english, ...closeEnglish(p, all)]);
       return { type: 'phrase-listen', key: p.hanzi, say: p.hanzi, prompt: 'What did you hear?', options: labels, answer: labels.indexOf(p.english), scored: false, reveal: { hanzi: p.hanzi, english: p.english } };
     },
     read(word, pool) {
@@ -178,18 +204,57 @@
   const take = (arr, n) => U.shuffle(arr.slice()).slice(0, n);
   const compact = (a) => a.filter(Boolean);
 
+  // ───────────── fresh sentences (data/journey-gen.js): new numbers, drinks, times… on every run ─────────────
+  const GEN = () => (MSC.data && MSC.data.journeyGen) || null;
+  const realWords = (h) => [...new Set(wordsOf(h).filter((w) => D.get(w) && !(DATA.names || []).includes(w)))];
+  const genQ = {
+    /** read a new sentence, pick the meaning among near-misses (other number, other drink, other time) */
+    read(i) {
+      const near = GEN().near(i, 3); if (near.length < 2) return null;
+      const options = U.shuffle([i.english, ...near.map((x) => x.english)]);
+      return { type: 'read', gen: true, key: i.hanzi, hanzi: i.hanzi, prompt: 'What does it mean?', options, answer: options.indexOf(i.english), scored: true, words: realWords(i.hanzi), reveal: { hanzi: i.hanzi, english: i.english } };
+    },
+    /** hear a new sentence, pick the meaning among near-misses */
+    listen(i) {
+      const near = GEN().near(i, 3); if (near.length < 2) return null;
+      const options = U.shuffle([i.english, ...near.map((x) => x.english)]);
+      return { type: 'phrase-listen', gen: true, key: i.hanzi, say: i.hanzi, prompt: 'What did you hear?', options, answer: options.indexOf(i.english), scored: false, reveal: { hanzi: i.hanzi, english: i.english } };
+    },
+    /** an English sentence — pick the Chinese that says exactly that, among near-misses */
+    pick(i) {
+      const near = GEN().near(i, 3); if (near.length < 2) return null;
+      const options = U.shuffle([i.hanzi, ...near.map((x) => x.hanzi)]);
+      return { type: 'pick-zh', gen: true, key: i.hanzi, say: '', prompt: 'Which one says this?', english: i.english, options, answer: options.indexOf(i.hanzi), scored: true, words: realWords(i.hanzi), reveal: { hanzi: i.hanzi, english: i.english } };
+    },
+  };
+  /** n fresh questions of one kind, never two with the same sentence (avoid: sentences already used in this run) */
+  const fresh = (u, n, kind, avoid, pool, known, mine) => {
+    const G = GEN(); if (!G) return [];
+    const out = [];
+    for (let k = 0; k < n * 6 && out.length < n; k++) {
+      const i = G.make(u.id, avoid); if (!i) break;
+      if (kind === 'build' && i.digits) continue;                     // a phone number is too many tiles
+      const q = kind === 'build' ? Q.build(i, pool) : kind === 'gap' ? Q.gap(i, pool, known, mine) : genQ[kind](i);
+      if (!q) continue;
+      q.gen = true; avoid.add(i.hanzi); out.push(q);
+    }
+    return out;
+  };
+
   /** Listen step: hear the new words and phrases, pick the meaning — never scored */
   J.listenQuestions = (u) => {
     const pool = poolFor(u), all = allPhrases(u);
-    const words = take(u.words.filter((w) => D.syllables(w)), 8);
-    const dlg = take(u.dialogues || [], 1).map((d) => Q.dialogue(d));
-    const hear = compact(take(multiWord(u.phrases), 1).map((p) => Q.hearWords(p, pool)));
-    return [...U.shuffle([...words.map((w) => Q.listen(w, pool)), ...take(u.phrases, 3).map((p) => Q.phraseListen(p, all)), ...hear]), ...dlg];
+    const words = take(u.words.filter((w) => D.syllables(w)), 10), used = new Set(), known = J.known(u);
+    const dlg = take(u.dialogues || [], 2).map((d) => Q.dialogue(d));
+    const hear = compact(take(multiWord(u.phrases), 2).map((p) => Q.hearWords(p, pool)));
+    const novel = fresh(u, 8, 'listen', used, pool, known, []);
+    return [...U.shuffle([...words.map((w) => Q.listen(w, pool)), ...take(u.phrases, 3).map((p) => Q.phraseListen(p, all)), ...hear, ...novel]), ...dlg];
   };
   /** Say step: build each phrase of the unit from word tiles */
   J.sayQuestions = (u) => {
-    const pool = poolFor(u);
-    return compact(u.phrases.map((p) => Q.build(p, pool)));
+    const pool = poolFor(u), used = new Set();
+    // the unit's own phrases, then the same number of brand-new sentences built from the same words
+    return [...compact(U.shuffle(u.phrases.slice()).map((p) => Q.build(p, pool))), ...fresh(u, Math.min(8, Math.max(4, u.phrases.length)), 'build', used, pool, J.known(u), [])];
   };
   /** sentences with at least two different words (for “tap every word you hear”) */
   const multiWord = (list) => list.filter((p) => new Set(wordsOf(p.hanzi).filter((w) => D.get(w) && !(DATA.names || []).includes(w))).size >= 2);
@@ -197,28 +262,36 @@
   /** Use step: reading, gaps, building and a dialogue — all from this unit's situation (older words only as its sentences use them) */
   J.useQuestions = (u) => {
     const pool = poolFor(u), known = J.known(u), all = allPhrases(u), sents = J.sentences(u), mine = mineOf(u);
+    const used = new Set();
     const qs = [
-      ...take(mine, 3).map((w) => Q.read(w, pool)),
+      ...take(mine, 4).map((w) => Q.read(w, pool)),
       ...compact(take(J.reviewWords(u), 1).map((w) => Q.read(w, pool))),
       ...compact(take(multiWord(sents), 3).map((p) => Q.gap(p, pool, known, mine))),
       ...compact(take(u.phrases, 2).map((p) => Q.build(p, pool))),
       ...take(all, 1).map((p) => Q.phraseListen(p, all)),
       ...compact(take(multiWord(J.sentences(u)), 1).map((p) => Q.hearWords(p, pool))),
       ...take(u.dialogues || [], 1).map((d) => Q.dialogue(d)),
+      // new sentences every time: read, pick the Chinese for an English line, hear, fill a gap, build
+      ...fresh(u, 4, 'read', used, pool, known, mine), ...fresh(u, 3, 'pick', used, pool, known, mine), ...fresh(u, 2, 'listen', used, pool, known, mine),
+      ...fresh(u, 3, 'gap', used, pool, known, mine), ...fresh(u, 3, 'build', used, pool, known, mine),
     ];
     return U.shuffle(qs);
   };
   /** The unit test: 10 questions across hearing, reading, building and the unit's characters */
   J.testQuestions = (u) => {
     const pool = poolFor(u), known = J.known(u), all = allPhrases(u), sents = J.sentences(u), mine = mineOf(u);
+    const used = new Set();
     const qs = [
-      ...compact(take(u.core, 1).map((c) => Q.char(c, u))),
+      ...compact(take(u.core, 2).map((c) => Q.char(c, u))),
       ...take(u.dialogues || [], 1).map((d) => Q.dialogue(d)),
       ...take(mine.filter((w) => D.syllables(w)), 1).map((w) => Q.listen(w, pool)),
       ...take(u.phrases, 1).map((p) => Q.phraseListen(p, all)),
-      ...compact(take(u.phrases, 2).map((p) => Q.build(p, pool))),
-      ...compact(take(multiWord(sents), 2).map((p) => Q.gap(p, pool, known, mine))),
+      ...compact(take(u.phrases, 1).map((p) => Q.build(p, pool))),
+      ...compact(take(multiWord(sents), 1).map((p) => Q.gap(p, pool, known, mine))),
       ...compact(take(multiWord(sents), 1).map((p) => Q.hearWords(p, pool))),
+      // the rest are sentences nobody has seen before
+      ...fresh(u, 3, 'read', used, pool, known, mine), ...fresh(u, 3, 'pick', used, pool, known, mine), ...fresh(u, 2, 'listen', used, pool, known, mine),
+      ...fresh(u, 2, 'gap', used, pool, known, mine), ...fresh(u, 2, 'build', used, pool, known, mine),
     ];
     const reads = U.shuffle(mine.slice());
     while (qs.length < J.TEST_SIZE && reads.length) qs.push(Q.read(reads.pop(), pool));

@@ -426,6 +426,22 @@ texts.forEach(([where, text]) => {
         } else if (tok.kind === 'number') tok.parts.forEach((d) => { used.add(d); if (!known.has(d)) errors.push(`journey ${u.id} ${where}: number word "${d}" is not introduced yet (${t})`); });
       });
     };
+    // fresh-sentence templates (data/journey-gen.js): sample each many times — only taught words, no leftover {slots}, English filled in
+    const GEN = MSC.data.journeyGen;
+    ((GEN && GEN.templates[u.id]) || []).forEach((t, ti) => {
+      for (let k = 0; k < 150; k++) {
+        const inst = GEN.make(u.id); if (!inst) { errors.push(`journey ${u.id}: template ${ti + 1} made nothing`); break; }
+        if (inst.tpl !== t) continue;
+        if (/[{}]/.test(inst.hanzi + inst.english) || /undefined|NaN/.test(inst.hanzi + inst.english)) { errors.push(`journey ${u.id} template ${ti + 1}: unfilled slot (${inst.hanzi} / ${inst.english})`); break; }
+        let bad = false;
+        D.segment(inst.hanzi).forEach((tok) => {
+          if (tok.kind === 'unknown') bad = `"${tok.hanzi}" is not in the dictionary`;
+          else if (tok.kind === 'word' && !known.has(tok.hanzi) && !(J.names || []).includes(tok.hanzi)) bad = `"${tok.hanzi}" is not introduced yet`;
+          else if (tok.kind === 'number') tok.parts.forEach((d) => { if (!known.has(d)) bad = `number word "${d}" is not introduced yet`; });
+        });
+        if (bad) { errors.push(`journey ${u.id} template ${ti + 1} (${t.zh}): ${bad} in "${inst.hanzi}"`); break; }
+      }
+    });
     u.scene.forEach((l, i) => {
       if (!['npc', 'you'].includes(l.who) || !l.hanzi || !l.english) errors.push(`journey ${u.id}: scene line ${i + 1} needs who, hanzi and english`);
       checkText(l.hanzi, `scene ${i + 1}`);

@@ -199,6 +199,9 @@
       // hanzi and pinyin only — no hold-for-meaning here, that would give the answer away
       prompt = `<div class="pq">${U.esc(q.prompt)}</div><div class="jy-read"><div class="hz">${U.esc(q.hanzi)}</div><div class="sub">${U.esc(D.sentencePinyin(q.hanzi))}</div><button type="button" class="say-btn" data-say="${U.esc(q.hanzi)}" aria-label="Hear it">🔊</button></div>`;
       area = `<div class="popts">${q.options.map((o, i) => opt(U.esc(o), i)).join('')}</div>`;
+    } else if (q.type === 'pick-zh') {
+      prompt = `<div class="pq">${U.esc(q.prompt)}</div><div class="jy-read"><div class="jy-pick-en">“${U.esc(q.english)}”</div></div>`;
+      area = `<div class="popts">${q.options.map((o, i) => opt(`<span class="hz">${U.esc(o)}</span><span class="sub">${U.esc(D.sentencePinyin(o))}</span>`, i)).join('')}</div>`;
     } else if (q.type === 'gap') {
       const gap = q.tokens.map((t) => (t === null ? '<span class="jy-blank">＿＿</span>' : U.esc(t))).join('');
       const py = D.segment(q.phrase.hanzi).map((t) => (t.kind === 'text' ? t.text.trim() : t.hanzi === q.blank ? '＿＿' : D.tokenPinyin(t))).filter(Boolean).join(' ');

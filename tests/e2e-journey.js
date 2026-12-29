@@ -98,16 +98,16 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   await p.click('[data-click="jy-step"][data-arg="test"]'); await p.waitForTimeout(100);
   ok('the test explains the 70% rule', /70%/.test(await text(p)));
   await p.click('[data-click="jy-start"]'); await p.waitForTimeout(200);
-  ok('a test has 10 questions and one try each', await p.evaluate(() => MSC.journeyUI.state().running) && (await p.$$('.jy-run-head .w-slot')).length === 10);
-  await solve(p, 4);                                                           // 4 wrong → 60%: not passed
+  ok('a test has 20 questions and one try each', await p.evaluate(() => MSC.journeyUI.state().running) && (await p.$$('.jy-run-head .w-slot')).length === 20);
+  await solve(p, 8);                                                           // 4 wrong → 60%: not passed
   let t = await text(p);
-  ok('4 wrong of 10 is not a pass (60%), with the missed ones listed', /Not quite yet/.test(t) && /60%/.test(t) && /Worth another look/.test(t), t.slice(0, 200));
+  ok('8 wrong of 20 is not a pass (60%), with the missed ones listed', /Not quite yet/.test(t) && /60%/.test(t) && /Worth another look/.test(t), t.slice(0, 200));
   ok('…the unit is not passed and you can try again', await p.evaluate(() => !MSC.journey.passed('l1u1')) && !!(await p.$('[data-click="jy-start"][data-arg="test"]')));
   const xp0 = await p.evaluate(() => MSC.state.xp);
   await p.click('[data-click="jy-start"][data-arg="test"]'); await p.waitForTimeout(200);
-  await solve(p, 3);                                                           // 3 wrong → 70%: passed
+  await solve(p, 6);                                                           // 3 wrong → 70%: passed
   t = await text(p);
-  ok('3 wrong of 10 is a pass (70%)', /Unit passed/.test(t) && /70%/.test(t), t.slice(0, 200));
+  ok('6 wrong of 20 is a pass (70%)', /Unit passed/.test(t) && /70%/.test(t), t.slice(0, 200));
   ok('…the unit is passed, XP is awarded and the next unit is offered', await p.evaluate((x) => MSC.journey.passed('l1u1') && MSC.state.xp > x, xp0) && /Next unit: Numbers/.test(t));
 
   console.log('— skipping');
@@ -214,15 +214,15 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   console.log('— staying inside the unit');
   ok('every exercise of every unit uses only that unit’s own sentences', await m.evaluate(() => MSC.data.journey.units.filter((u) => u.ready !== false).every((u) => {
     const mine = new Set(MSC.journey.sentences(u).map((x) => x.hanzi));
-    return ['listen', 'use', 'test'].every((st) => MSC.journey.questions(u, st).every((q) => !q.phrase || mine.has(q.phrase.hanzi)));
+    return ['listen', 'use', 'test'].every((st) => MSC.journey.questions(u, st).every((q) => q.gen || !q.phrase || mine.has(q.phrase.hanzi)));
   })));
   ok('words asked about are the unit’s own, or older ones its sentences use', await m.evaluate(() => MSC.data.journey.units.filter((u) => u.ready !== false).every((u) => {
     const ok = new Set([...u.words, ...MSC.journey.unitWords(u)]);
-    return ['use', 'test'].every((st) => MSC.journey.questions(u, st).filter((q) => q.type === 'read').every((q) => ok.has(q.hanzi)));
+    return ['use', 'test'].every((st) => MSC.journey.questions(u, st).filter((q) => q.type === 'read' && !q.gen).every((q) => ok.has(q.hanzi)));
   })));
   ok('the café unit never brings up numbers drills or greetings out of nowhere', await m.evaluate(() => { const u = MSC.journey.unit('l1u3'); return MSC.journey.questions(u, 'test').every((q) => !q.phrase || !/你好吗|一，二，三/.test(q.phrase.hanzi)); }));
   ok('the Use step and the test each have a dialogue question', await m.evaluate(() => { const u = MSC.journey.unit('l1u3'); return ['use', 'test'].every((st) => MSC.journey.questions(u, st).some((q) => q.type === 'dialogue')); }));
-  ok('a test has 10 questions', await m.evaluate(() => MSC.data.journey.units.filter((u) => u.ready !== false).every((u) => MSC.journey.questions(u, 'test').length === 10)));
+  ok('a test has 20 questions', await m.evaluate(() => MSC.data.journey.units.filter((u) => u.ready !== false).every((u) => MSC.journey.questions(u, 'test').length === 20)));
 
   console.log('— more conversations');
   await m.evaluate(() => { MSC.actions['jy-open']('l1u3'); MSC.actions['jy-step']('meet'); for (let i = 0; i < 9; i++) MSC.actions['jy-more'](); }); await m.waitForTimeout(150);
@@ -276,7 +276,7 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   ok('…and its right answers are exactly the words of the sentence', await m.evaluate(() => { const u = MSC.journey.unit('l1u4'); const q = MSC.journey.questions(u, 'use').find((x) => x.type === 'hear-words'); return q.answer.length >= 2 && q.answer.every((i) => q.phrase.hanzi.includes(q.options[i])) && q.options.every((o, i) => q.answer.includes(i) || !q.phrase.hanzi.includes(o)); }));
   ok('in the test, a tap-all question is wrong unless every right one (and nothing else) is picked', await m.evaluate(() => {
     MSC.actions['jy-open']('l1u4'); MSC.actions['jy-start']('test');
-    for (let i = 0; i < 10; i++) {                     // skip (answer wrong on purpose) until the tap-all question
+    for (let i = 0; i < 20; i++) {                     // skip (answer wrong on purpose) until the tap-all question
       const q = MSC.journeyUI.current();
       if (q.multi) { const before = MSC.journeyUI.state().correct; MSC.actions['jy-toggle'](q.answer[0]); MSC.actions['jy-check'](); return MSC.journeyUI.state().correct === before && /Not this time/.test(document.querySelector('.jy-fb').textContent); }
       if (q.type === 'build') { MSC.actions['jy-tile'](0); MSC.actions['jy-check'](); } else MSC.actions['jy-pick']((q.answer + 1) % q.options.length);
@@ -358,6 +358,18 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
     const cards = document.querySelectorAll('#journey-root .jy-chars')[0].querySelectorAll('button.jy-char').length;
     const sess = MSC.journey.startWriting(MSC.journey.charStatus(u).coreLeft);
     return cards === u.core.length && !!sess && MSC.writing.lessonChars().length === 4;
+  }));
+
+  ok('exercises are doubled and new every time: ≥20 in Use, 20 in the test, fresh sentences differ between runs', await p.evaluate(() => {
+    const J = MSC.journey, u = J.unit('l1u2');
+    const a = J.questions(u, 'use'), b = J.questions(u, 'use');
+    const keys = (qs) => qs.filter((q) => q.gen).map((q) => q.key).sort().join('|');
+    return a.length >= 24 && J.questions(u, 'test').length === 20 && a.filter((q) => q.gen).length >= 8 && keys(a) !== keys(b);
+  }));
+  ok('“What did you hear?” offers near-misses: a phone number comes with other numbers, a time with other times', await p.evaluate(() => {
+    const J = MSC.journey; const v = J.numberVariants('My phone number is 139 8765 4321.', 3);
+    const t = J.numberVariants('It is 6:40 now.', 3);
+    return v.length === 3 && v.every((x) => /^My phone number is \d{3} \d{4} \d{4}\.$/.test(x)) && t.length >= 2 && t.every((x) => /^It is \d{1,2}:\d{2} now\.$/.test(x));
   }));
 
   console.log('— holding a word inside a tip row shows its meaning and does not open/close the tip');

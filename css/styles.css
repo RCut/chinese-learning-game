@@ -495,8 +495,8 @@ body.practice-open { overflow: hidden; }
 .pane-head > .row:last-child { flex: none; gap: 6px; }
 .pane-head .btn { white-space: nowrap; }
 .pr-head b { white-space: nowrap; }
-.pr-head .w-slots { flex: 1; justify-content: center; min-width: 0; }
-.pr-head .w-slot { flex: 1; max-width: 26px; min-width: 8px; width: auto; }
+.pr-head .w-slots { flex: 1; justify-content: center; min-width: 0; gap: 3px; }
+.pr-head .w-slot { flex: 1; max-width: 26px; min-width: 3px; width: auto; }
 .step-line > span:first-child { flex: none; }
 .vtags { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
 .tag { white-space: nowrap; }
@@ -655,3 +655,5 @@ button.jy-char.sel { outline: 3px solid #f97316; background: #fff7ed; }
 .zi-note { font-size: .82em; margin: 0 4px 0 3px; white-space: normal; }
 .zi-note .zi-py { color: #0e7490; font-weight: 600; }
 .zi-note .zi-en { color: #7c3aed; font-style: italic; font-weight: 500; }
+.jy-pick-en { font-size: 1.25em; font-weight: 700; text-align: center; padding: 6px 4px; }
+.popt .sub { display: block; font-weight: 500; }

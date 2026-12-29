@@ -199,6 +199,10 @@
       // hanzi and pinyin only — no hold-for-meaning here, that would give the answer away
       prompt = `<div class="pq">${U.esc(q.prompt)}</div><div class="jy-read"><div class="hz">${U.esc(q.hanzi)}</div><div class="sub">${U.esc(D.sentencePinyin(q.hanzi))}</div><button type="button" class="say-btn" data-say="${U.esc(q.hanzi)}" aria-label="Hear it">🔊</button></div>`;
       area = `<div class="popts">${q.options.map((o, i) => opt(U.esc(o), i)).join('')}</div>`;
+    } else if (q.type === 'char-read') {
+      const toks = q.tokens.map((t) => `<span class="cr-w${t.bare ? ' cr-bare' : ''}"><span class="cr-py">${U.esc(t.py || '')}</span><span class="hz">${U.esc(t.zh)}</span></span>`).join('');
+      prompt = `<div class="pq">${U.esc(q.prompt)}</div><div class="jy-cr">${toks}</div><div class="sub" style="text-align:center">Characters you have written come without pinyin.</div>`;
+      area = `<div class="popts">${q.options.map((o, i) => opt(U.esc(o), i)).join('')}</div>`;
     } else if (q.type === 'pick-zh') {
       prompt = `<div class="pq">${U.esc(q.prompt)}</div><div class="jy-read"><div class="jy-pick-en">“${U.esc(q.english)}”</div></div>`;
       area = `<div class="popts">${q.options.map((o, i) => opt(`<span class="hz">${U.esc(o)}</span><span class="sub">${U.esc(D.sentencePinyin(o))}</span>`, i)).join('')}</div>`;

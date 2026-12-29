@@ -241,6 +241,47 @@
     return out;
   };
 
+  // ───────────── characters in the wild: sentences where only the characters you have written come without pinyin ─────────────
+  const isLearned = (c) => WR.isMastered(c);
+  const wordLearned = (w) => [...w].every(isLearned);
+  /** a sentence as tokens: learned words bare, every other word with its pinyin above */
+  const wildTokens = (hanzi) => {
+    const out = [];
+    D.segment(hanzi).forEach((t) => {
+      if (t.kind === 'word') out.push({ zh: t.hanzi, py: wordLearned(t.hanzi) ? '' : (t.entry.pinyin || ''), bare: wordLearned(t.hanzi) });
+      else if (t.kind === 'number') t.parts.forEach((d) => out.push({ zh: d, py: isLearned(d) ? '' : ((D.get(d) || {}).pinyin || ''), bare: isLearned(d) }));
+      else if (t.kind === 'text') { const x = t.text.trim(); if (x) out.push({ zh: x, py: '', bare: true, punct: true }); }
+      else if (t.hanzi) out.push({ zh: t.hanzi, py: D.tokenPinyin ? D.tokenPinyin(t) : '', bare: false });
+    });
+    return out;
+  };
+  const wildOk = (hanzi) => wildTokens(hanzi).some((t) => t.bare && !t.punct);         // at least one learned word to read unaided
+  /** unit flag `wild: true`; asks only when you have written some characters that appear in the unit's sentences */
+  J.wildQuestions = (u, n) => {
+    if (!u.wild) return [];
+    const pool = poolFor(u), all = allPhrases(u), out = [], used = new Set();
+    const mk = (p, near, fresh) => {
+      const options = U.shuffle([p.english, ...near]);
+      return { type: 'char-read', gen: !!fresh, key: p.hanzi, tokens: wildTokens(p.hanzi), prompt: 'Read it — what does it say?', options, answer: options.indexOf(p.english), scored: false, reveal: { hanzi: p.hanzi, english: p.english } };
+    };
+    const G = GEN();
+    // new sentences first (best for “thinking” in Chinese), then the unit's own
+    for (let k = 0; k < 80 && out.length < n - 1 && G; k++) {
+      const i = G.make(u.id, used); if (!i || !wildOk(i.hanzi)) continue;
+      const near = G.near(i, 3); if (near.length < 2) continue;
+      used.add(i.hanzi); out.push(mk(i, near.map((x) => x.english), true));
+    }
+    take(J.sentences(u).filter((p) => wildOk(p.hanzi) && !used.has(p.hanzi)), n).forEach((p) => { if (out.length < n) { used.add(p.hanzi); out.push(mk(p, closeEnglish(p, all), false)); } });
+    // a dialogue: read the question, choose the reply that fits
+    const dq = take((u.dialogues || []).filter((d) => d.lines.length >= 2 && /[？?]$/.test(d.lines[0].hanzi) && wildOk(d.lines[0].hanzi)), 1)[0];
+    if (dq) {
+      const q0 = dq.lines[0], a0 = dq.lines[1];
+      const wrong = U.shuffle(all.filter((x) => !/[？?]$/.test(x.hanzi) && x.english !== a0.english)).slice(0, 2).map((x) => x.english);
+      if (wrong.length === 2) { const options = U.shuffle([a0.english, ...wrong]); out.push({ type: 'char-read', dialogue: true, key: q0.hanzi, tokens: wildTokens(q0.hanzi), prompt: 'Read the question — which reply fits?', options, answer: options.indexOf(a0.english), scored: false, reveal: { hanzi: q0.hanzi, english: `${q0.english} → ${a0.english}` } }); }
+    }
+    return U.shuffle(out).slice(0, n);
+  };
+
   /** Listen step: hear the new words and phrases, pick the meaning — never scored */
   J.listenQuestions = (u) => {
     const pool = poolFor(u), all = allPhrases(u);
@@ -274,6 +315,7 @@
       // new sentences every time: read, pick the Chinese for an English line, hear, fill a gap, build
       ...fresh(u, 4, 'read', used, pool, known, mine), ...fresh(u, 3, 'pick', used, pool, known, mine), ...fresh(u, 2, 'listen', used, pool, known, mine),
       ...fresh(u, 3, 'gap', used, pool, known, mine), ...fresh(u, 3, 'build', used, pool, known, mine),
+      ...J.wildQuestions(u, 3),
     ];
     return U.shuffle(qs);
   };
@@ -283,6 +325,7 @@
     const used = new Set();
     const qs = [
       ...compact(take(u.core, 2).map((c) => Q.char(c, u))),
+      ...J.wildQuestions(u, 3),
       ...take(u.dialogues || [], 1).map((d) => Q.dialogue(d)),
       ...take(mine.filter((w) => D.syllables(w)), 1).map((w) => Q.listen(w, pool)),
       ...take(u.phrases, 1).map((p) => Q.phraseListen(p, all)),

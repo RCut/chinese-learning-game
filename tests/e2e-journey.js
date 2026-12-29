@@ -372,6 +372,23 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
     return v.length === 3 && v.every((x) => /^My phone number is \d{3} \d{4} \d{4}\.$/.test(x)) && t.length >= 2 && t.every((x) => /^It is \d{1,2}:\d{2} now\.$/.test(x));
   }));
 
+  ok('characters in the wild: nothing is asked before you have written characters, and only units 1–3 have it', await p.evaluate(() => {
+    const J = MSC.journey; MSC.state.writing.mastered = {};
+    return J.wildQuestions(J.unit('l1u2'), 3).length === 0 && J.wildQuestions(J.unit('l1u4'), 3).length === 0;
+  }));
+  ok('…once 二 三 十 一 五 are written, those come bare and every other word keeps its pinyin; the right answer is among the options', await p.evaluate(() => {
+    const J = MSC.journey, W = MSC.writing;
+    ['二', '三', '十', '一', '五'].forEach((c) => { MSC.state.writing.mastered[c] = { n: 3 }; });
+    let seen = 0;
+    for (let r = 0; r < 6; r++) for (const q of J.wildQuestions(J.unit('l1u2'), 3)) {
+      seen++;
+      if (q.type !== 'char-read' || !q.options[q.answer]) return 'bad question';
+      for (const t of q.tokens) { if (t.punct) continue; const learned = [...t.zh].every((c) => W.isMastered(c)); if (learned !== (t.bare && !t.py) || (!learned && !t.py)) return 'pinyin wrong for ' + t.zh; }
+    }
+    MSC.state.writing.mastered = {};
+    return seen > 0;
+  }) === true);
+
   console.log('— holding a word inside a tip row shows its meaning and does not open/close the tip');
   await p.evaluate(() => { MSC.actions.mode('journey'); MSC.actions['jy-open']('l1u1'); MSC.actions['jy-tip'] && document.querySelectorAll('.jy-tip-btn.on').forEach((e) => e.click()); for (let i = 0; i < 9; i++) MSC.actions['jy-more'](); });
   ok('a tip row with a word in its title: holding the word → tooltip, tip stays closed; tapping the row opens it', await (async () => {

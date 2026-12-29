@@ -15,6 +15,8 @@
  *                (same vocabulary rule; the first option is the right answer — the game shuffles them)
  *                optional pick: { english, right: [words], wrong: [words] } — a "tap all that fit" question with
  *                words of this or earlier units (the game asks it or `question`, at random)
+ *   wild         true → the exercises include “characters in the wild”: sentences where the characters you have written come bare,
+ *                every other word with its pinyin, and you pick the meaning (or the reply). Units 1–3 so far.
  *   tips[]       up to 3 real-life tips { about, title, text, examples?, list? } — the 💡 shows where `about` first appears
  *   grammar      { about, title, text, examples: [{ hanzi, english }] } — or a list of them when a unit teaches more than one point.
  *                `about` is a word/phrase from the scene or a conversation: the grammar frame appears right after the first line that says it
@@ -45,7 +47,7 @@
     units: [
       // ───────────── Level 1 ─────────────
       {
-        id: 'l1u1', level: 1, chapter: 'introductions', title: 'Hello', blurb: 'Greet someone, tell your name and say who people are.', goal: 'Introduce yourself to a new classmate.',
+        id: 'l1u1', wild: true, level: 1, chapter: 'introductions', title: 'Hello', blurb: 'Greet someone, tell your name and say who people are.', goal: 'Introduce yourself to a new classmate.',
         npc: XH,
         words: ['你好', '你', '我', '他', '她', '好', '吗', '呢', '也', '很', '叫', '什么', '名字', '是', '不', '谁', '老师', '学生', '朋友', '谢谢', '再见'],
         scene: [
@@ -97,7 +99,7 @@
         core: ['口', '不', '见'], extra: ['好', '叫', '名', '什', '么', '他', '她', '也'],
       },
       {
-        id: 'l1u2', level: 1, chapter: 'introductions', title: 'Numbers', blurb: 'Numbers to 99: ages and phone numbers.', goal: 'Swap ages and phone numbers with Xiao Hong.',
+        id: 'l1u2', wild: true, level: 1, chapter: 'introductions', title: 'Numbers', blurb: 'Numbers to 99: ages and phone numbers.', goal: 'Swap ages and phone numbers with Xiao Hong.',
         npc: XH,
         words: ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '几', '岁', '多', '大', '多少', '的', '电话'],
         scene: [
@@ -144,7 +146,7 @@
         core: ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'], coreMax: 10, extra: ['大', '岁', '多', '的'],
       },
       {
-        id: 'l1u3', level: 1, chapter: 'cafe', title: 'At the café', blurb: 'Order drinks, say please and thank you.', goal: 'Order a coffee from Barista Lin.',
+        id: 'l1u3', wild: true, level: 1, chapter: 'cafe', title: 'At the café', blurb: 'Order drinks, say please and thank you.', goal: 'Order a coffee from Barista Lin.',
         npc: BA,
         words: ['咖啡', '茶', '水', '牛奶', '喝', '要', '不要', '请', '给', '可以', '杯', '两', '好的', '老板', '不客气'],
         scene: [

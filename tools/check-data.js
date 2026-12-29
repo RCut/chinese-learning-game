@@ -468,7 +468,7 @@ texts.forEach(([where, text]) => {
       texts.forEach((x) => D.segment(x).forEach((tok) => { if (tok.kind === 'unknown') errors.push(`journey ${u.id} tip "${t.about}": "${tok.hanzi}" is not in the dictionary`); }));
       (t.examples || []).forEach((x) => { if (!x.hanzi || !x.english) errors.push(`journey ${u.id} tip "${t.about}": example needs hanzi and english`); });
     });
-    if (u.core.length > 4) errors.push(`journey ${u.id}: at most 4 core characters per unit (Wang's lesson size)`);
+    if (u.core.length > (u.coreMax || 4)) errors.push(`journey ${u.id}: at most ${u.coreMax || 4} core characters per unit (Wang's lesson size is 4; set coreMax to allow more)`);
     [...u.core, ...u.extra].forEach((c) => { if (!taught.has(c)) errors.push(`journey ${u.id}: character ${c} cannot be learned at Master Wang`); });
     new Set([...u.core, ...u.extra]).size === u.core.length + u.extra.length || errors.push(`journey ${u.id}: a character is listed twice`);
     coreByLevel[u.level] = (coreByLevel[u.level] || []).concat(u.core);

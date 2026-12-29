@@ -62,7 +62,7 @@
       { id: 'how-old', hanzi: '你今年多大？', english: 'How old are you?', chapter: 'introductions', note: 'For a child, ask 你几岁了？' },
       { id: 'a-little-chinese', hanzi: '我会说一点儿中文。', english: 'I can speak a little Chinese.', chapter: 'introductions' },
       { id: 'where-live', hanzi: '你住在哪儿？', english: 'Where do you live?', chapter: 'introductions' },
-      { id: 'let-me-introduce', hanzi: '我来介绍一下。', english: 'Let me introduce...', chapter: 'introductions' },
+      { id: 'let-me-introduce', hanzi: '我来介绍一下。', english: 'Let me make the introductions.', chapter: 'introductions' },
       { id: 'all-my-friends', hanzi: '他们都是我的朋友。', english: 'They are all my friends.', chapter: 'introductions' },
       // family
       { id: 'how-many-in-family', hanzi: '你家有几口人？', english: 'How many people are in your family?', chapter: 'family', note: '口 is the measure word for family members.' },

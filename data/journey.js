@@ -112,7 +112,7 @@
           { hanzi: '我二十五岁。', english: 'I am twenty-five.' },
           { hanzi: '你几岁？', english: 'How old are you? (to a child)' },
           { hanzi: '你的电话是多少？', english: 'What is your phone number?' },
-          { hanzi: '我的电话是一三九。', english: 'My phone number is 139…' },
+          { hanzi: '我的电话是一三九，八七六五，四三二一。', english: 'My phone number is 139 8765 4321.' },
         ],
         dialogues: [
           { title: 'A new student', lines: [

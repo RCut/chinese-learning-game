@@ -81,6 +81,12 @@ Nothing is locked: any unit can be opened, and **Test out** skips a unit by pass
 
 **One situation per unit.** Every exercise comes from the unit itself — its scene, phrases and dialogues. Older words come back only where the situation naturally uses them (a café order still says 谢谢), never as unrelated drills. Each unit also has two short **extra conversations** (`dialogues`: the same words in another everyday situation, e.g. two friends ordering), shown in Meet after the scene under “More conversations”, one after another: the first appears after the scene, a small Next under it brings the second (and disappears), then Continue to Listen; the Listen step, the Use step and the test ask an English question about one of them. Every journey phrase is added to the phrase book (in the unit's `chapter`).
 
+**Fresh sentences.** `data/journey-gen.js` holds sentence templates per unit (numbers, drinks, times, family…) that are filled randomly on every run, so Use and the unit test (20 questions) never repeat the same three numbers; the data checker samples every template and flags words not yet taught. "What did you hear?" options are near-misses (another digit, age or time; otherwise the most similar sentences).
+
+**Characters in the wild** (units 1–3 so far, flag `wild: true`): a sentence where words made only of characters you have written come without pinyin, every other word keeps it; pick the meaning or the reply.
+
+**Level review** (🏁 card at the end of a level): tick the units to practise (passed ones are ticked), get 4–8 mixed questions from each in random order; repeat as often as you like — the units stay ticked, the questions are new.
+
 **Blurred translations.** In the exercises, translations (a gap sentence's English, the meanings under options and tiles, dialogue lines) are blurred; hanzi and pinyin stay visible. Tap a blurred text to see just that one, or **👀 Peek** to see them all — in practice that counts like a hint, in the test a peeked right answer is worth half a point.
 
 **Tap all that fit.** Some questions have several right answers: **🎧 Tap every word you hear** (a sentence of the unit, its words among a few others) and dialogues with a `pick` (e.g. “What does Xiao Li order?” → 包子 + 茶 among other foods). Pick the chips, then Check — in practice wrong picks are struck out and you try again; in the test it must be exactly right.

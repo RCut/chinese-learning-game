@@ -50,7 +50,7 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   ok('choosing the journey shows the path instead of the stage', await p.evaluate(() => !document.getElementById('view-journey').classList.contains('hidden') && document.getElementById('view-stage').classList.contains('hidden') && /Journey/.test(document.getElementById('tab-stage').textContent)));
 
   console.log('— the path');
-  ok('Level 1 has 10 units and the first is next up; Level 2 is coming soon', await p.evaluate(() => document.querySelectorAll('.jy-unit').length === 20 && document.querySelector('.jy-unit.next .jy-unit-title').textContent.includes('Hello') && document.querySelectorAll('.jy-unit.soon').length === 10));
+  ok('Level 1 has 10 units and the first is next up; Level 2 is coming soon', await p.evaluate(() => document.querySelectorAll('.jy-unit:not(.jy-review-card)').length === 20 && document.querySelector('.jy-unit.next .jy-unit-title').textContent.includes('Hello') && document.querySelectorAll('.jy-unit.soon').length === 10));
   await p.click('.jy-unit.next [data-click="jy-open"]'); await p.waitForTimeout(300);
   ok('opening a unit shows its six steps', (await p.$$('.jy-step')).length === 6 && (await view(p)).step === 'meet');
 
@@ -387,6 +387,32 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
     }
     MSC.state.writing.mastered = {};
     return seen > 0;
+  }) === true);
+
+  ok('level review: the path has a review card; passed units are ticked by default, others are not', await p.evaluate(() => {
+    const st = MSC.state.journey; st.units = {}; st.units.l1u1 = { passed: true, steps: {} }; st.units.l1u2 = { passed: true, steps: {} };
+    MSC.actions['jy-path'](); if (!document.querySelector('.jy-review-card')) return 'no card';
+    MSC.actions['jy-review'](1);
+    const rows = [...document.querySelectorAll('.jy-rv-row')];
+    return rows.length === 10 && rows.filter((r) => r.classList.contains('on')).length === 2 && rows[0].classList.contains('on') && !rows[2].classList.contains('on');
+  }) === true);
+  ok('…ticking a unit changes the count; a run mixes 4–8 questions per unit in random order', await p.evaluate(() => {
+    MSC.actions['jy-review-toggle']('l1u3');
+    const J = MSC.journey, ids = ['l1u1', 'l1u2', 'l1u3'];
+    const qs = J.reviewQuestions(ids); const per = ids.map((id) => qs.filter((q) => q.unitId === id).length);
+    const orders = new Set(Array.from({ length: 4 }, () => J.reviewQuestions(ids).map((q) => q.key).join('|')));
+    const mixed = qs.some((q, i) => i && q.unitId !== qs[i - 1].unitId);
+    return per.every((n) => n >= 4 && n <= 8) && J.reviewPerUnit(1) === 8 && J.reviewPerUnit(10) === 6 && orders.size > 1 && mixed;
+  }));
+  ok('…repeating keeps the chosen units, with new questions; leaving returns to the setup', await p.evaluate(() => {
+    MSC.actions['jy-review-start'](); if (!MSC.journeyUI.state().running) return 'did not start';
+    const q1 = MSC.journeyUI.current().key;
+    for (let g = 0; g < 200 && MSC.journeyUI.state().running; g++) { const q = MSC.journeyUI.current(); if (q.type === 'build') { const used = new Set(); q.target.forEach((t) => { const i = q.tiles.findIndex((x, k) => x === t && !used.has(k)); used.add(i); MSC.actions['jy-tile'](i); }); MSC.actions['jy-check'](); } else if (q.multi) { q.answer.forEach((a) => MSC.actions['jy-toggle'](a)); MSC.actions['jy-check'](); } else MSC.actions['jy-pick'](q.answer); MSC.actions['jy-next'](); }
+    if (!/Review done/.test(document.querySelector('#journey-root').textContent)) return 'no result';
+    MSC.actions['jy-review-start'](); const running = MSC.journeyUI.state().running;
+    const n = document.querySelectorAll('.jy-run-head .w-slot').length;
+    MSC.actions['jy-quit']();
+    return running && n >= 12 && document.querySelectorAll('.jy-rv-row.on').length === 3;
   }) === true);
 
   console.log('— holding a word inside a tip row shows its meaning and does not open/close the tip');

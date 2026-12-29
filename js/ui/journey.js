@@ -8,6 +8,7 @@
   const JU = (MSC.journeyUI = {});
   const STEP_LABEL = { meet: ['👋', 'Meet'], listen: ['🎧', 'Listen'], say: ['🗣️', 'Say'], write: ['✍️', 'Write'], use: ['🔁', 'Use'], test: ['📝', 'Test'] };
   let extraSel = new Set();   // optional characters ticked in Write
+  let reviewSel = null, reviewLevel = 1;   // units ticked in the level review (kept while you repeat it)
   let view = 'path', uid = null, step = 'meet', meetI = 1, dlgN = 1, run = null, last = null;   // dlgN: how many of the unit's conversations Meet shows so far
   const root = () => document.getElementById('journey-root');
   const shown = () => { const v = document.getElementById('view-journey'); return v && !v.classList.contains('hidden'); };
@@ -35,13 +36,27 @@
   function pathView() {
     const next = J.next();
     const levels = J.levels().map((L) => `<div class="jy-level"><h3>${U.esc(L.title)}</h3><div class="sub">${U.esc(L.blurb)}</div></div>
-      <div class="jy-units">${J.units(L.level).map((u, i) => unitCard(u, i, next && next.id)).join('')}</div>`).join('');
+      <div class="jy-units">${J.units(L.level).map((u, i) => unitCard(u, i, next && next.id)).join('')}${reviewCard(L)}</div>`).join('');
     return `<div class="jy stack">
       <div class="box"><h2 class="jy-h">🧭 Learning journey</h2>
         <div class="sub">One small situation at a time: meet a few words, hear them, say them, write the simplest characters, use them — then a short test (pass at 70%). Each unit builds on the one before.</div>
         ${next ? `<div class="actions" style="margin-top:10px"><button type="button" class="btn btn-primary grow" data-click="jy-open" data-arg="${next.id}">${J.progress(next).done ? 'Continue' : 'Start'}: ${U.esc(next.title)} →</button></div>` : '<div class="box green box-sm" style="margin-top:10px">You have finished every unit that is ready. More are coming!</div>'}</div>
       ${levels}</div>`;
   }
+  /** the level review card, after a level's units */
+  const reviewCard = (L) => {
+    const ready = J.units(L.level).filter((u) => J.ready(u)); if (!ready.length) return '';
+    const n = ready.filter((u) => J.passed(u.id)).length;
+    return `<div class="jy-unit jy-review-card"><div class="jy-num">🏁</div><div class="jy-unit-main"><div class="jy-unit-title">Level ${L.level} review</div><div class="sub">A big mixed practice from the units you choose — as often as you like, new questions every time. ${n} of ${ready.length} units passed.</div></div><div class="jy-unit-actions"><button type="button" class="btn ${n === ready.length ? 'btn-primary' : 'btn-ghost'} btn-sm" data-click="jy-review" data-arg="${L.level}">Practise</button></div></div>`;
+  };
+  const reviewSetupView = () => {
+    const L = J.levels().find((x) => x.level === reviewLevel) || {}, ready = J.units(reviewLevel).filter((u) => J.ready(u));
+    const per = J.reviewPerUnit(reviewSel.size);
+    const rows = ready.map((u) => `<button type="button" class="jy-rv-row ${reviewSel.has(u.id) ? 'on' : ''}" role="checkbox" aria-checked="${reviewSel.has(u.id)}" data-click="jy-review-toggle" data-arg="${u.id}"><span class="jy-rv-box">${reviewSel.has(u.id) ? '✓' : ''}</span><span class="jy-rv-t"><b>${U.esc(u.title)}</b> ${J.passed(u.id) ? '<span class="jy-tag ok">✓ Passed</span>' : '<span class="jy-tag">Not passed yet</span>'}</span></button>`).join('');
+    return `<div class="jy stack"><div class="box"><h2 class="jy-h">🏁 ${U.esc(L.title || 'Level')} review</h2><div class="sub">Tick the units to practise — passed units are ticked for you. You get ${per} mixed questions from each, in random order. Practise as many times as you like.</div></div>
+      <div class="box jy-rv-list">${rows}</div>
+      <div class="actions"><button type="button" class="btn btn-ghost" data-click="jy-path">☰ Path</button><button type="button" class="btn btn-ghost" data-click="jy-review-all">${reviewSel.size === ready.length ? 'Untick all' : 'Tick all'}</button><button type="button" class="btn btn-primary grow" data-click="jy-review-start" ${reviewSel.size ? '' : 'disabled'}>Start · ${reviewSel.size * per} questions →</button></div></div>`;
+  };
 
   // ───────────── a unit ─────────────
   const header = (u) => `<div class="pane-head jy-head"><div class="row"><div class="avatar">${avatar(u.npc.id)}</div>
@@ -229,9 +244,9 @@
       <div class="actions">${hintBtn}${st.done ? `<button type="button" class="btn btn-primary grow" data-click="jy-next">${run.i === run.qs.length - 1 ? (run.exam ? 'See my result →' : 'Finish →') : 'Next →'}</button>` : check ? '<button type="button" class="btn btn-primary grow" data-click="jy-check">Check</button>' : '<span class="grow"></span>'}</div>`;
   }
   function runView() {
-    const u = unit(), q = cur();
+    const u = run.review ? { title: 'Level review' } : unit(), q = cur();
     const dotsHtml = run.qs.map((x, i) => `<span class="w-slot ${i < run.i ? 'done' : i === run.i ? 'cur' : ''}"></span>`).join('');
-    return `<div class="jy stack"><div class="pr-head jy-run-head"><b>${run.exam ? '📝 Test' : `${STEP_LABEL[run.step][0]} ${STEP_LABEL[run.step][1]}`} · ${U.esc(u.title)}</b><div class="w-slots">${dotsHtml}</div><button type="button" class="w-x" data-click="jy-quit" aria-label="Leave">✕</button></div>${qBody(q, run.st)}</div>`;
+    return `<div class="jy stack"><div class="pr-head jy-run-head"><b>${run.review ? '🏁 Review' : run.exam ? '📝 Test' : `${STEP_LABEL[run.step][0]} ${STEP_LABEL[run.step][1]}`} · ${U.esc(u.title)}</b><div class="w-slots">${dotsHtml}</div><button type="button" class="w-x" data-click="jy-quit" aria-label="Leave">✕</button></div>${qBody(q, run.st)}</div>`;
   }
   // peeked: any translation shown (scores like a hint) · all: 👀 Peek pressed · open: the veils tapped one by one · sel: chips picked
   const newState = () => ({ done: false, ok: false, picked: -1, wrong: [], tray: [], hint: 0, mistakes: 0, msg: '', peeked: false, all: false, open: new Set(), sel: new Set() });
@@ -242,6 +257,12 @@
     run = { step: s, qs, i: 0, st: newState(), exam: !!exam, skipped: !!skipped, correct: 0, missed: [] };
     view = 'run'; render();
     autoplay();
+  }
+  function beginReview() {
+    const qs = J.reviewQuestions([...reviewSel]);
+    if (!qs.length) { MSC.log.say('Tick at least one unit first.'); return; }
+    run = { step: 'use', qs, i: 0, st: newState(), exam: false, review: true, skipped: false, correct: 0, missed: [] };
+    view = 'run'; render(); autoplay();
   }
   function autoplay() { const q = cur(); if (q && q.say) setTimeout(() => { if (cur() === q && !run.st.done) say(q.say); }, 300); }
 
@@ -260,6 +281,7 @@
   function wrong(msg) { run.st.mistakes++; run.st.msg = msg; if (run.st.mistakes >= 2 && cur().type === 'build') run.st.hint = Math.max(run.st.hint, 1); render(); }
 
   function finishRun() {
+    if (run.review) { last = { review: true, total: run.qs.length, correct: run.correct, missed: run.missed }; run = null; view = 'result'; render(); top(); return; }
     const u = unit();
     if (run.exam) {
       const res = J.finishTest(u, run.correct, run.qs.length, { skipped: run.skipped });
@@ -274,7 +296,14 @@
 
   const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
   function resultView() {
-    const u = unit(), r = last;
+    const r = last;
+    if (r.review) {
+      const pct = r.total ? Math.round((r.correct / r.total) * 100) : 0;
+      return `<div class="jy stack"><div class="box green"><div class="box-title">🏁 Review done</div><div class="jy-score">${pct}%</div><div class="box-sm">${fmt(r.correct)} of ${r.total} right first time. Your word scores are updated.</div></div>
+        ${r.missed.length ? `<div class="box"><div class="box-title">Worth another look</div>${r.missed.map((q) => `<div class="jy-miss">${revealHtml(q, 'sm')}</div>`).join('')}</div>` : ''}
+        <div class="actions"><button type="button" class="btn btn-ghost" data-click="jy-review">Change units</button><button type="button" class="btn btn-ghost" data-click="jy-path">☰ Path</button><button type="button" class="btn btn-primary grow" data-click="jy-review-start">↺ Practise again</button></div></div>`;
+    }
+    const u = unit();
     if (r.exam) {
       const nextUnit = J.units().filter((x) => J.ready(x)).find((x, i, a) => a[i - 1] && a[i - 1].id === u.id);
       const miss = r.missed.map((q) => `<div class="jy-miss">${revealHtml(q, 'sm')}</div>`).join('');
@@ -296,7 +325,7 @@
   // ───────────── render + actions ─────────────
   function render() {
     if (!root()) return;
-    root().innerHTML = view === 'path' ? pathView() : view === 'unit' ? unitView() : view === 'run' ? runView() : resultView();
+    root().innerHTML = view === 'path' ? pathView() : view === 'review' ? reviewSetupView() : view === 'unit' ? unitView() : view === 'run' ? runView() : resultView();
   }
   JU.render = render;
   JU.show = () => { render(); window.scrollTo({ top: 0 }); };
@@ -314,10 +343,18 @@
     if (step === 'meet' && !J.stepDone(id, 'meet')) introduceLine();
   };
   A['jy-path'] = () => { view = 'path'; run = null; render(); top(); };
+  A['jy-review'] = (level) => {
+    if (level != null && level !== '') { reviewLevel = Number(level) || 1; reviewSel = new Set(J.units(reviewLevel).filter((u) => J.ready(u) && J.passed(u.id)).map((u) => u.id)); }
+    if (!reviewSel) reviewSel = new Set();
+    view = 'review'; run = null; render(); top();
+  };
+  A['jy-review-toggle'] = (id) => { if (!reviewSel) return; if (reviewSel.has(id)) reviewSel.delete(id); else reviewSel.add(id); render(); };
+  A['jy-review-all'] = () => { const ready = J.units(reviewLevel).filter((u) => J.ready(u)); reviewSel = reviewSel.size === ready.length ? new Set() : new Set(ready.map((u) => u.id)); render(); };
+  A['jy-review-start'] = () => { if (reviewSel) beginReview(); };
   A['jy-step'] = (s) => { if (!uid) return; step = s; view = 'unit'; run = null; if (s === 'meet') { meetI = J.stepDone(uid, 'meet') ? unit().scene.length : Math.max(1, meetI); dlgN = 1; } render(); top(); };
   A['jy-start'] = (s) => { if (!uid) return; step = s; begin(s, s === 'test', false); };
   A['jy-testout'] = (id) => { uid = id; step = 'test'; begin('test', true, true); };
-  A['jy-quit'] = () => { run = null; view = 'unit'; render(); };
+  A['jy-quit'] = () => { const rv = run && run.review; run = null; view = rv ? 'review' : 'unit'; render(); };
   A['jy-tip'] = (k) => { if (openTips.has(k)) openTips.delete(k); else openTips.add(k); render(); };
   JU.tips = (id) => ((J.unit(id) || {}).tips || []);
   A['jy-more'] = () => { const u = unit(); if (meetI < u.scene.length) meetI++; introduceLine(); render(); revealEnd(); };

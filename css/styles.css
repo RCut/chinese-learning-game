@@ -667,3 +667,9 @@ button.jy-char.sel { outline: 3px solid #f97316; background: #fff7ed; }
 .jy-rv-row:last-child { border-bottom: 0; }
 .jy-rv-box { flex: none; width: 24px; height: 24px; border-radius: 7px; border: 2px solid #cbd5e1; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; background: #fff; }
 .jy-rv-row.on .jy-rv-box { background: #3b82f6; border-color: #3b82f6; }
+/* journey exercise header: title and ✕ on one row, the progress bar below on its own */
+.jy-run-head { flex-wrap: wrap; row-gap: 8px; }
+.jy-run-head b { flex: 1; min-width: 0; }
+.jy-run-head .w-slots { order: 3; flex: 1 0 100%; }
+.jy-run-head .w-slot { max-width: none; }
+.jy-run-head .w-slots { gap: 2px; }

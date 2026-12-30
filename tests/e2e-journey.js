@@ -98,7 +98,7 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
   await p.click('[data-click="jy-step"][data-arg="test"]'); await p.waitForTimeout(100);
   ok('the test explains the 70% rule', /70%/.test(await text(p)));
   await p.click('[data-click="jy-start"]'); await p.waitForTimeout(200);
-  ok('a test has 20 questions and one try each', await p.evaluate(() => MSC.journeyUI.state().running) && (await p.$$('.jy-run-head .w-slot')).length === 20);
+  ok('a test has 20 questions and one try each', await p.evaluate(() => MSC.journeyUI.state().running) && (await p.$$('.jy-run-head .jy-seg')).length === 10 && (await p.textContent('.jy-count')) === '1/20');
   await solve(p, 8);                                                           // 4 wrong → 60%: not passed
   let t = await text(p);
   ok('8 wrong of 20 is not a pass (60%), with the missed ones listed', /Not quite yet/.test(t) && /60%/.test(t) && /Worth another look/.test(t), t.slice(0, 200));
@@ -410,7 +410,7 @@ const text = (p) => p.$eval('#journey-root', (e) => e.innerText);
     for (let g = 0; g < 200 && MSC.journeyUI.state().running; g++) { const q = MSC.journeyUI.current(); if (q.type === 'build') { const used = new Set(); q.target.forEach((t) => { const i = q.tiles.findIndex((x, k) => x === t && !used.has(k)); used.add(i); MSC.actions['jy-tile'](i); }); MSC.actions['jy-check'](); } else if (q.multi) { q.answer.forEach((a) => MSC.actions['jy-toggle'](a)); MSC.actions['jy-check'](); } else MSC.actions['jy-pick'](q.answer); MSC.actions['jy-next'](); }
     if (!/Review done/.test(document.querySelector('#journey-root').textContent)) return 'no result';
     MSC.actions['jy-review-start'](); const running = MSC.journeyUI.state().running;
-    const n = document.querySelectorAll('.jy-run-head .w-slot').length;
+    const n = Number(document.querySelector('.jy-count').textContent.split('/')[1]);
     MSC.actions['jy-quit']();
     return running && n >= 12 && document.querySelectorAll('.jy-rv-row.on').length === 3;
   }) === true);

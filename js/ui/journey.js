@@ -245,8 +245,10 @@
   }
   function runView() {
     const u = run.review ? { title: 'Level review' } : unit(), q = cur();
-    const dotsHtml = run.qs.map((x, i) => `<span class="w-slot ${i < run.i ? 'done' : i === run.i ? 'cur' : ''}"></span>`).join('');
-    return `<div class="jy stack"><div class="pr-head jy-run-head"><b>${run.review ? '🏁 Review' : run.exam ? '📝 Test' : `${STEP_LABEL[run.step][0]} ${STEP_LABEL[run.step][1]}`} · ${U.esc(u.title)}</b><div class="w-slots">${dotsHtml}</div><button type="button" class="w-x" data-click="jy-quit" aria-label="Leave">✕</button></div>${qBody(q, run.st)}</div>`;
+    // a counter, and ten sections that fill in proportion to the questions answered (works for 8 questions or 80)
+    const total = run.qs.length, answered = run.i + (run.st.done ? 1 : 0);
+    const bar = Array.from({ length: 10 }, (_, k) => `<span class="jy-seg"><i style="width:${Math.round(Math.max(0, Math.min(1, (answered / total) * 10 - k)) * 100)}%"></i></span>`).join('');
+    return `<div class="jy stack"><div class="pr-head jy-run-head"><b>${run.review ? '🏁 Review' : run.exam ? '📝 Test' : `${STEP_LABEL[run.step][0]} ${STEP_LABEL[run.step][1]}`} · ${U.esc(u.title)}</b><span class="jy-count">${run.i + 1}/${total}</span><div class="jy-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${answered}">${bar}</div><button type="button" class="w-x" data-click="jy-quit" aria-label="Leave">✕</button></div>${qBody(q, run.st)}</div>`;
   }
   // peeked: any translation shown (scores like a hint) · all: 👀 Peek pressed · open: the veils tapped one by one · sel: chips picked
   const newState = () => ({ done: false, ok: false, picked: -1, wrong: [], tray: [], hint: 0, mistakes: 0, msg: '', peeked: false, all: false, open: new Set(), sel: new Set() });

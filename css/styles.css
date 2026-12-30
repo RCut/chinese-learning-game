@@ -670,6 +670,7 @@ button.jy-char.sel { outline: 3px solid #f97316; background: #fff7ed; }
 /* journey exercise header: title and ✕ on one row, the progress bar below on its own */
 .jy-run-head { flex-wrap: wrap; row-gap: 8px; }
 .jy-run-head b { flex: 1; min-width: 0; }
-.jy-run-head .w-slots { order: 3; flex: 1 0 100%; }
-.jy-run-head .w-slot { max-width: none; }
-.jy-run-head .w-slots { gap: 2px; }
+.jy-count { font-weight: 700; color: #57534e; font-variant-numeric: tabular-nums; margin-left: auto; }
+.jy-bar { order: 3; flex: 1 0 100%; display: flex; gap: 4px; }
+.jy-seg { flex: 1; height: 10px; border-radius: 6px; background: #e7e5e4; overflow: hidden; }
+.jy-seg i { display: block; height: 100%; background: #10b981; }
